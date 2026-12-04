@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Doodlebed test bench</title>
+<!-- A small bench for checking a Doodlebed controller over USB serial: jog each axis,
+     move the pen, run simple patterns. Works with every Doodlebed firmware (same
+     protocol). Needs Chrome or Edge (Web Serial). -->
+<style>
+  :root { color-scheme: light dark; --line: #8885; --accent: #1e6fd9; --ok: #1a8f4c; --bad: #c9372c; }
+  * { box-sizing: border-box; }
+  body { font: 15px/1.4 system-ui, sans-serif; margin: 0 auto; padding: 14px; max-width: 900px; }
+  h1 { font-size: 20px; margin: 0 0 10px; }
+  h2 { font-size: 12px; margin: 0 0 10px; text-transform: uppercase; letter-spacing: .06em; opacity: .7; }
+  section { border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 700px) { .grid { grid-template-columns: 1fr; } }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .row:last-child { margin-bottom: 0; }
+  button { font: inherit; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line); background: none; color: inherit; cursor: pointer; }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button:disabled { opacity: .4; cursor: default; }
+  button.go { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+  button.stop { background: var(--bad); color: #fff; border-color: var(--bad); font-weight: 600; }
+  input, select { font: inherit; padding: 6px; border-radius: 6px; border: 1px solid var(--line); background: none; color: inherit; }
+  input[type=number] { width: 5em; }
+  .pad { display: grid; grid-template-columns: repeat(3, 62px); grid-template-rows: repeat(3, 44px); gap: 6px; }
+  .pad button { padding: 0; }
+  #dot { width: 10px; height: 10px; border-radius: 50%; background: #999; display: inline-block; }
+  #dot.on { background: var(--ok); }
+  #dot.busy { background: #d99a1e; }
+  #log { font: 12px/1.45 ui-monospace, Menlo, monospace; height: 220px; overflow: auto; white-space: pre-wrap;
+         border: 1px solid var(--line); border-radius: 6px; padding: 8px; margin: 0; }
+  .err { color: var(--bad); }
+  small { opacity: .75; }
+  #pos { font-variant-numeric: tabular-nums; font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>Doodlebed test bench</h1>
+
+<section>
+  <div class="row">
+    <button id="connect" class="go">Connect</button>
+    <button id="disconnect" disabled>Disconnect</button>
+    <span id="dot"></span><span id="state">Not connected</span>
+  </div>
+  <small id="hint">Choose the Arduino's port when Chrome asks. The board restarts on connect, so wait for "Ready".</small>
+</section>
+
+<div class="grid">
+  <section>
+    <h2>Move by hand</h2>
+    <div class="row">
+      <div class="pad">
+        <span></span><button data-jog="0,-1" title="Y minus">Y&minus;</button><span></span>
+        <button data-jog="-1,0" title="X minus">X&minus;</button><span></span><button data-jog="1,0" title="X plus">X+</button>
+        <span></span><button data-jog="0,1" title="Y plus">Y+</button><span></span>
+      </div>
+      <div>
+        <label>Step
+          <select id="step">
+            <option value="1">1 mm</option><option value="5">5 mm</option>
+            <option value="10" selected>10 mm</option><option value="20">20 mm</option>
+            <option value="50">50 mm</option>
+          </select>
+        </label>
+        <div style="margin-top:10px">Position: <span id="pos">X 0.0  Y 0.0 mm</span></div>
+        <div class="row" style="margin-top:8px">
+          <button id="zero">Set zero here</button>
+          <button id="home">Go to zero</button>
+        </div>
+      </div>
+    </div>
+    <small>Position is counted from where you connected. The plotter has no end stops, so keep moves inside the travel.</small>
+  </section>
+
+  <section>
+    <h2>Pen</h2>
+    <div class="row">
+      <button id="penup">Pen up</button>
+      <label>angle <input id="upang" type="number" min="0" max="180" value="150"></label>
+    </div>
+    <div class="row">
+      <button id="pendown">Pen down</button>
+      <label>angle <input id="downang" type="number" min="0" max="180" value="90"></label>
+    </div>
+    <small>Angles are servo degrees. Adjust until "up" clears the paper and "down" just touches it.</small>
+  </section>
+</div>
+
+<section>
+  <h2>Test patterns</h2>
+  <div class="row">
+    <label>Size <input id="size" type="number" min="1" max="120" value="20"> mm</label>
+    <label>Repeat <input id="reps" type="number" min="1" max="200" value="5"></label>
+    <label><input id="usepen" type="checkbox"> use the pen</label>
+  </div>
+  <div class="row">
+    <button data-test="x">X back and forth</button>
+    <button data-test="y">Y back and forth</button>
+    <button data-test="square">Square</button>
+    <button data-test="diag">Diagonal</button>
+    <button data-test="pen">Pen up / down</button>
+    <button id="stop" class="stop" disabled>Stop</button>
+  </div>
+  <small>Every pattern ends where it started. "Stop" takes effect after the move in progress.</small>
+</section>
+
+<section>
+  <h2>Send a command</h2>
+  <div class="row">
+    <input id="cmd" placeholder="l100,0   or   Z90" style="flex:1; min-width: 160px">
+    <button id="send">Send</button>
+    <button id="clear">Clear log</button>
+  </div>
+  <pre id="log"></pre>
+</section>
+
+<script>
+const MM_PER_UNIT = 20 * 0.75 * Math.PI / 512;     // one protocol step: 0.092 mm
+const $ = id => document.getElementById(id);
+let port = null, reader = null, writer = null, rx = "", waiters = [];
+let busy = false, stopFlag = false;
+let ux = 0, uy = 0;                                 // position in protocol steps
+
+function log(msg, cls) {
+  const el = $("log"), line = document.createElement("span");
+  line.textContent = new Date().toLocaleTimeString() + "  " + msg + "\n";
+  if (cls) line.className = cls;
+  el.appendChild(line);
+  el.scrollTop = el.scrollHeight;
+}
+function setState(text, cls) {
+  $("state").textContent = text;
+  $("dot").className = cls || "";
+}
+function showPos() {
+  $("pos").textContent = `X ${(ux * MM_PER_UNIT).toFixed(1)}  Y ${(uy * MM_PER_UNIT).toFixed(1)} mm`;
+}
+function enable() {
+  const on = !!port;
+  document.querySelectorAll("[data-jog],[data-test],#penup,#pendown,#send,#zero,#home").forEach(b => b.disabled = !on || busy);
+  $("connect").disabled = on;
+  $("disconnect").disabled = !on;
+  $("stop").disabled = !busy;
+}
+
+async function readLoop() {
+  const dec = new TextDecoder();
+  try {
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      rx += dec.decode(value, { stream: true });
+      let i;
+      while ((i = rx.indexOf("\n")) >= 0) {
+        const line = rx.slice(0, i).trim();
+        rx = rx.slice(i + 1);
+        const w = waiters.shift();
+        if (w) w(line); else if (line) log("< " + line);
+      }
+    }
+  } catch (e) { /* port closed or unplugged */ }
+}
+
+function reply(ms) {
+  return new Promise((resolve, reject) => {
+    const t = setTimeout(() => {
+      const i = waiters.indexOf(done);
+      if (i >= 0) waiters.splice(i, 1);
+      reject(new Error("no reply within " + ms / 1000 + " s"));
+    }, ms);
+    const done = line => { clearTimeout(t); resolve(line); };
+    waiters.push(done);
+  });
+}
+
+async function send(cmd) {
+  if (!writer) throw new Error("not connected");
+  const wait = reply(30000);
+  await writer.write(new TextEncoder().encode(cmd + "\n"));
+  const r = await wait;
+  log(`> ${cmd}   < ${r}`, r === "OK" ? "" : "err");
+  if (r !== "OK") throw new Error("plotter answered " + (r || "nothing"));
+}
+
+async function move(dxMm, dyMm) {
+  // work in whole protocol steps and keep the running total, so rounding never drifts
+  const tx = Math.round((ux * MM_PER_UNIT + dxMm) / MM_PER_UNIT), ty = Math.round((uy * MM_PER_UNIT + dyMm) / MM_PER_UNIT);
+  let dx = tx - ux, dy = ty - uy;
+  while (dx || dy) {                                // the firmware likes moves under 1000 steps
+    const n = Math.ceil((Math.abs(dx) + Math.abs(dy)) / 1000);
+    const sx = Math.trunc(dx / n), sy = Math.trunc(dy / n);
+    await send(`l${sx || 0},${sy || 0}`);
+    ux += sx; uy += sy; dx -= sx; dy -= sy;
+    showPos();
+  }
+}
+const penUp = () => send("Z" + Number($("upang").value));
+const penDown = () => send("Z" + Number($("downang").value));
+
+async function run(name, fn) {
+  if (busy) return;
+  busy = true; stopFlag = false; enable();
+  setState(name + " ...", "busy");
+  try {
+    await fn();
+    setState(stopFlag ? "Stopped" : "Ready", "on");
+  } catch (e) {
+    log(e.message, "err");
+    setState(port ? "Error: " + e.message : "Not connected", port ? "on" : "");
+  }
+  busy = false; enable();
+}
+
+const TESTS = {
+  x: async (s, n, pen) => { if (pen) await penDown(); for (let i = 0; i < n && !stopFlag; i++) { await move(s, 0); await move(-s, 0); } if (pen) await penUp(); },
+  y: async (s, n, pen) => { if (pen) await penDown(); for (let i = 0; i < n && !stopFlag; i++) { await move(0, s); await move(0, -s); } if (pen) await penUp(); },
+  square: async (s, n, pen) => {
+    if (pen) await penDown();
+    for (let i = 0; i < n && !stopFlag; i++) { await move(s, 0); await move(0, s); await move(-s, 0); await move(0, -s); }
+    if (pen) await penUp();
+  },
+  diag: async (s, n, pen) => { if (pen) await penDown(); for (let i = 0; i < n && !stopFlag; i++) { await move(s, s); await move(-s, -s); } if (pen) await penUp(); },
+  pen: async (s, n) => { for (let i = 0; i < n && !stopFlag; i++) { await penDown(); await penUp(); } },
+};
+
+$("connect").onclick = async () => {
+  if (!("serial" in navigator)) {
+    log("This browser has no Web Serial. Use Chrome or Edge on a computer.", "err");
+    return;
+  }
+  try {
+    port = await navigator.serial.requestPort();
+    await port.open({ baudRate: 115200 });
+  } catch (e) {
+    port = null;
+    log("Could not open the port: " + e.message + (/open/i.test(e.message) ? " (is another program using it?)" : ""), "err");
+    return;
+  }
+  reader = port.readable.getReader();
+  writer = port.writable.getWriter();
+  rx = ""; waiters = []; ux = uy = 0; showPos();
+  readLoop();
+  busy = true; enable();
+  setState("Board is restarting ...", "busy");
+  await new Promise(r => setTimeout(r, 3500));
+  busy = false;
+  try {
+    await send("l0,0");                              // a zero-length move: just checks the firmware answers
+    setState("Ready", "on");
+  } catch (e) {
+    setState("Connected, but the plotter firmware did not answer", "on");
+    log("No answer to a test command. Is the plotter sketch uploaded, and is the baud rate 115200?", "err");
+  }
+  enable();
+};
+
+async function disconnect() {
+  try { await reader.cancel(); } catch (e) {}
+  try { reader.releaseLock(); writer.releaseLock(); await port.close(); } catch (e) {}
+  port = reader = writer = null; busy = false;
+  setState("Not connected");
+  enable();
+}
+$("disconnect").onclick = disconnect;
+if ("serial" in navigator) navigator.serial.addEventListener("disconnect", () => { if (port) { log("USB cable unplugged.", "err"); disconnect(); } });
+
+document.querySelectorAll("[data-jog]").forEach(b => b.onclick = () => {
+  const [sx, sy] = b.dataset.jog.split(",").map(Number), s = Number($("step").value);
+  run("Moving", () => move(sx * s, sy * s));
+});
+document.querySelectorAll("[data-test]").forEach(b => b.onclick = () => {
+  const s = Math.max(1, Number($("size").value) || 20), n = Math.max(1, Number($("reps").value) || 1);
+  run(b.textContent.trim(), () => TESTS[b.dataset.test](s, n, $("usepen").checked));
+});
+$("penup").onclick = () => run("Pen up", penUp);
+$("pendown").onclick = () => run("Pen down", penDown);
+$("stop").onclick = () => { stopFlag = true; log("Stop requested."); };
+$("zero").onclick = () => { ux = uy = 0; showPos(); log("Zero set here."); };
+$("home").onclick = () => run("Going to zero", () => move(-ux * MM_PER_UNIT, -uy * MM_PER_UNIT));
+$("send").onclick = () => {
+  const c = $("cmd").value.trim();
+  if (!c) return;
+  run("Sending", async () => {
+    await send(c);
+    const m = /^l(-?\d+),(-?\d+)$/.exec(c);
+    if (m) { ux += Number(m[1]); uy += Number(m[2]); showPos(); }
+  });
+};
+$("cmd").onkeydown = e => { if (e.key === "Enter") $("send").onclick(); };
+$("clear").onclick = () => { $("log").textContent = ""; };
+
+if (!("serial" in navigator)) {
+  $("hint").textContent = "This browser cannot talk to USB serial devices. Open this page in Chrome or Edge on a computer.";
+  $("hint").className = "err";
+}
+enable(); showPos();
+</script>
+</body>
+</html>

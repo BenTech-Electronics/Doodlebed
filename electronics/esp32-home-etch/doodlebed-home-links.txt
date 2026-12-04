@@ -1,0 +1,7 @@
+Wire links: insulated wire on the copper side, soldered pad to pad.
+
+1. +12V    C2 pin 1  to  U5 pin 1
+2. +12V    C1 pin 1  to  C3 pin 1  to  U2 pin 8  to  U3 pin 8
+3. +3V3    A1 pin 21  to  R1 pin 2  to  U2 pin 2  to  U3 pin 2  to  U4 pin 10
+4. DRV_EN  U3 pin 9  to  link pad at 42.2, 45.8 mm
+5. GND     J1 pin 2  to  U5 pin 2

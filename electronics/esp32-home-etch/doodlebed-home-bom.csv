@@ -1,0 +1,21 @@
+Part,Qty,Refs,Footprint
+ESP32-S3-DevKitC-1 (J1 side),1,A1,PinSocket_1x22_P2.54mm_Vertical
+TMC2209 X,1,U2,Pololu_Breakout-16_15.2x20.3mm
+TMC2209 Ya,1,U3,Pololu_Breakout-16_15.2x20.3mm
+TMC2209 Yb,1,U4,Pololu_Breakout-16_15.2x20.3mm
+Motor X,1,J6,PinHeader_1x04_P2.54mm_Vertical
+Motor Ya,1,J7,PinHeader_1x04_P2.54mm_Vertical
+Motor Yb,1,J8,PinHeader_1x04_P2.54mm_Vertical
+12V 2A,1,J1,"TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal"
+1N5822,1,D1,D_DO-201AD_P15.24mm_Horizontal
+470uF 25V,1,C1,CP_Radial_D10.0mm_P5.00mm
+100uF 25V,3,C2 C3 C4,CP_Radial_D8.0mm_P3.50mm
+K7805-1000R3,1,U5,Converter_DCDC_RECOM_R-78E-0.5_THT
+100uF 16V,1,C5,CP_Radial_D8.0mm_P3.50mm
+1N5819,1,D2,D_DO-41_SOD81_P10.16mm_Horizontal
+10k,1,R1,R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal
+Servo Z,1,J3,PinHeader_1x03_P2.54mm_Vertical
+"Socket strip 1x22, 2.54 mm (for the dev board)",2,"A1, A2 or A3",
+"Socket strip 1x8, 2.54 mm (for the stepsticks)",6,"U2, U3, U4",
+"Insulated wire, 0.5 mm2 for +12V/GND links, thin for the rest",,see links.txt,
+"Single-sided copper clad, at least 80 x 86 mm",1,,

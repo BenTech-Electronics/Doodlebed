@@ -1,0 +1,21 @@
+# macOS
+.DS_Store
+
+# Python
+__pycache__/
+*.pyc
+
+# KiCad local state and backups
+*.kicad_prl
+*-backups/
+fp-info-cache
+*.lck
+~*.lck
+_autosave-*
+
+# Freerouting intermediate files
+*.dsn
+*.ses
+
+# Arduino build output
+build/

@@ -1,0 +1,7 @@
+Jumpers: 0-ohm 1206 resistors on the copper side. Each hops over one track.
+Positions are mm from the board's top-left corner, seen from the component side.
+
+JP1  0R 1206  at 52.7, 34.3 mm, lying left-right: X driver ground, over the +12V lane
+JP2  0R 1206  at 52.7, 59.0 mm, lying left-right: Ya driver ground, over the +12V lane
+JP3  0R 1206  at 20.7, 58.0 mm, lying left-right: 12 V input after D1, over the Yb ground track
+JP4  0R 1206  at 36.0, 6.0 mm, lying up-down: servo ground, over the +5V track

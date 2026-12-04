@@ -1,0 +1,20 @@
+Part,Qty,Refs,Footprint,Side
+"ESP32-S3 Super Mini, right header",1,A1,PinSocket_1x09_P2.54mm_Vertical,top
+"ESP32-S3 Super Mini, left header",1,A2,PinSocket_1x09_P2.54mm_Vertical,top
+TMC2209 X,1,U2,Pololu_Breakout-16_15.2x20.3mm,top
+Motor X,1,J6,PinHeader_1x04_P2.54mm_Vertical,top
+10uF 25V,3,C2 C3 C4,C_1206_3216Metric_Pad1.33x1.80mm_HandSolder,copper side
+TMC2209 Ya,1,U3,Pololu_Breakout-16_15.2x20.3mm,top
+Motor Ya,1,J7,PinHeader_1x04_P2.54mm_Vertical,top
+TMC2209 Yb,1,U4,Pololu_Breakout-16_15.2x20.3mm,top
+Motor Yb,1,J8,PinHeader_1x04_P2.54mm_Vertical,top
+12V 2A,1,J1,"TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal",top
+SS34,1,D1,D_SMA,copper side
+470uF 25V,1,C1,CP_Radial_D10.0mm_P5.00mm,top
+K7805-1000R3,1,U5,Converter_DCDC_RECOM_R-78E-0.5_THT,top
+B5819W,1,D2,D_SOD-123,copper side
+Servo Z,1,J3,PinHeader_1x03_P2.54mm_Vertical,top
+0R 1206,4,JP1 JP2 JP3 JP4,"1206, pads 3.5 mm apart",copper side
+"Socket strip 1x9, 2.54 mm (for the Super Mini)",2,A1 A2,,
+"Socket strip 1x8, 2.54 mm (for the stepsticks)",6,U2 U3 U4,,
+"Single-sided copper clad, at least 62 x 76 mm",1,,,

@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Doodlebed</title>
+<!-- The page the plotter itself serves over WiFi. make_webpage_h.py packs this
+     file and img2pl.js into the firmware (webpage.h). -->
+<style>
+  :root { color-scheme: light dark; --line: #8886; --accent: #1e6fd9; }
+  * { box-sizing: border-box; }
+  body { font: 16px/1.4 system-ui, sans-serif; margin: 0 auto; padding: 12px; max-width: 640px; }
+  h1 { font-size: 20px; margin: 0 0 8px; }
+  section { border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+  h2 { font-size: 13px; margin: 0 0 8px; text-transform: uppercase; letter-spacing: .06em; opacity: .7; }
+  label { display: inline-block; margin: 4px 10px 4px 0; }
+  select, input[type=number] { font: inherit; padding: 4px; }
+  input[type=number] { width: 4.5em; }
+  button { font: inherit; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--line); background: none; color: inherit; min-width: 64px; }
+  button.go { background: var(--accent); color: white; border-color: var(--accent); font-weight: 600; }
+  button:disabled { opacity: .4; }
+  canvas { width: 100%; background: white; border: 1px solid var(--line); border-radius: 6px; display: block; margin: 8px 0; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .pad { display: grid; grid-template-columns: repeat(3, 64px); gap: 6px; }
+  #bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; margin-top: 8px; }
+  #bar div { height: 100%; width: 0; background: var(--accent); }
+  small { opacity: .75; }
+</style>
+</head>
+<body>
+<h1>Doodlebed</h1>
+
+<section>
+  <h2>1. Picture</h2>
+  <input id="file" type="file" accept="image/*,.txt">
+  <div>
+    <label>Style
+      <select id="style">
+        <option value="squiggle">Squiggle (photos)</option>
+        <option value="hatch">Hatch (photos)</option>
+        <option value="outline">Outline (logos, line art)</option>
+        <option value="fill">Fill (solid shapes)</option>
+        <option value="line">Line (line drawings, as they are)</option>
+        <option value="logo">Logo (colour logos, clip-art)</option>
+      </select></label>
+    <label>Line spacing <input id="spacing" type="number" min="3" max="80" value="16"></label>
+    <label>Levels <input id="levels" type="number" min="1" max="6" value="3"></label>
+    <label><input id="invert" type="checkbox"> Invert</label>
+    <label><input id="rotate" type="checkbox"> Rotate</label>
+  </div>
+  <canvas id="view" width="1500" height="800"></canvas>
+  <small id="info">Choose a photo or drawing. A .txt file of plotter commands also works.</small>
+</section>
+
+<section>
+  <h2>2. Plot</h2>
+  <div class="row">
+    <button id="plot" class="go" disabled>Plot</button>
+    <button id="pause">Pause</button>
+    <button id="stop">Stop</button>
+  </div>
+  <div id="bar"><div></div></div>
+  <small id="status">Connecting ...</small>
+</section>
+
+<section>
+  <h2>Move the pen by hand</h2>
+  <div class="row">
+    <div class="pad">
+      <span></span><button data-c="l0,-100">Y-</button><span></span>
+      <button data-c="l-100,0">X-</button><span></span><button data-c="l100,0">X+</button>
+      <span></span><button data-c="l0,100">Y+</button><span></span>
+    </div>
+    <div>
+      <button data-c="Z150">Pen up</button><br><br>
+      <button data-c="Z90">Pen down</button>
+    </div>
+  </div>
+  <small>Put the pen at the top centre of the paper before plotting: that is where every drawing starts and ends.</small>
+</section>
+
+<script src="img2pl.js"></script>
+<script>
+const WORKW = 1500, WORKH = 800, MM = 0.092;      // work area in steps, mm per step
+const $ = id => document.getElementById(id);
+let image = null, job = "", polys = [];
+
+function draw() {
+  const cv = $("view"), cx = cv.getContext("2d");
+  cx.fillStyle = "white"; cx.fillRect(0, 0, WORKW, WORKH);
+  cx.strokeStyle = "black"; cx.lineWidth = 2.5; cx.lineJoin = cx.lineCap = "round";
+  cx.beginPath();
+  for (const p of polys) {
+    cx.moveTo(p[0][0], p[0][1]);
+    for (let i = 1; i < p.length; i++) cx.lineTo(p[i][0], p[i][1]);
+  }
+  cx.stroke();
+}
+
+function describe() {
+  const s = img2pl.stats(polys);
+  const secs = s.draw * MM / 40 + s.travel * MM / 60 + s.strokes * 1.1;   // rough
+  $("info").textContent = polys.length
+    ? `${s.strokes} strokes, ${(s.draw * MM / 1000).toFixed(1)} m of line, roughly ${Math.max(1, Math.round(secs / 60))} min.`
+    : "Nothing to draw with these settings.";
+  $("plot").disabled = !job;
+}
+
+function convert() {
+  if (!image) return;
+  const rot = $("rotate").checked;
+  const im = img2pl.fromImage(image, { invert: $("invert").checked });
+  let p = img2pl.convert(im, {
+    style: $("style").value, spacing: $("spacing").value, levels: $("levels").value,
+    outW: rot ? WORKH : WORKW, outH: rot ? WORKW : WORKH,
+  });
+  if (rot) p = p.map(q => q.map(([x, y]) => [WORKW - y, x]));
+  polys = p;
+  job = polys.length ? img2pl.commands(polys.map(q => q.map(([x, y]) => [x - WORKW / 2, y]))) + "\n" : "";
+  draw(); describe();
+}
+
+// A command file: show what it would draw, and send it as it is.
+function loadCommands(txt) {
+  image = null; polys = [];
+  let x = WORKW / 2, y = 0, down = false, cur = null;
+  const lines = txt.split("\n").map(s => s.trim()).filter(s => /^(l-?\d+,-?\d+|Z\d+)$/.test(s));
+  for (const s of lines) {
+    if (s[0] === "Z") { down = Number(s.slice(1)) < 120; cur = null; continue; }
+    const [dx, dy] = s.slice(1).split(",").map(Number);
+    if (down) { if (!cur) polys.push(cur = [[x, y]]); cur.push([x + dx, y + dy]); }
+    x += dx; y += dy;
+  }
+  job = lines.length ? lines.join("\n") + "\n" : "";
+  draw(); describe();
+}
+
+$("file").onchange = e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  if (/\.txt$/i.test(f.name) || f.type === "text/plain") { f.text().then(loadCommands); return; }
+  const img = new Image();
+  img.onload = () => { image = img; convert(); };
+  img.onerror = () => { $("info").textContent = "Could not read that file as an image."; };
+  img.src = URL.createObjectURL(f);
+};
+for (const id of ["style", "spacing", "levels", "invert", "rotate"]) $(id).onchange = convert;
+
+// ------------------------------------------------------------------ plotter
+async function post(path, body, type) {
+  const r = await fetch(path, { method: "POST", body, headers: type ? { "Content-Type": type } : undefined });
+  const t = (await r.text()).trim();
+  if (!r.ok) throw new Error(t || r.status);
+  return t;
+}
+function say(msg) { $("status").textContent = msg; }
+
+async function poll() {
+  try {
+    const j = await (await fetch("/status")).json();
+    const pct = j.total ? Math.round(100 * j.line / j.total) : 0;
+    document.querySelector("#bar div").style.width = (j.state === "idle" ? 0 : pct) + "%";
+    $("pause").textContent = j.state === "paused" ? "Resume" : "Pause";
+    if (j.state !== "idle") say(`${j.state}: line ${j.line} of ${j.total} (${pct}%)`);
+    else if (/^(Connecting|Not connected|plotting|paused)/.test($("status").textContent)) say("Ready.");
+  } catch (e) { say("Not connected to the plotter."); }
+}
+setInterval(poll, 1000); poll();
+
+$("plot").onclick = async () => {
+  try {
+    say("Uploading ...");
+    const fd = new FormData();
+    fd.append("job", new Blob([job], { type: "text/plain" }), "job.txt");
+    await post("/job", fd);
+    await post("/start");
+    say("plotting: started. You can close this page.");
+  } catch (e) { say("Could not start: " + e.message); }
+};
+$("pause").onclick = () => post("/pause").then(poll, e => say(e.message));
+$("stop").onclick = () => post("/stop").then(() => say("Stopped."), e => say(e.message));
+document.querySelectorAll("[data-c]").forEach(b => b.onclick = () =>
+  post("/cmd", b.dataset.c, "text/plain").catch(e => say("Busy: " + e.message)));
+</script>
+</body>
+</html>

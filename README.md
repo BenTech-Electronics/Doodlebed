@@ -1,0 +1,81 @@
+# Doodlebed
+
+A small pen plotter you print yourself. It draws pictures, logos, text, SVG files and generated patterns on paper, driven from a web page in your browser.
+
+![Doodlebed, wide version](docs/images/hero.png)
+
+- **Printed frame**: every structural part comes off an ordinary 3D printer with no supports. The pen moves on a toothed rack, and the whole bed slides under it on two more.
+- **Real stepper motors**: three NEMA 17 (or NEMA 14) motors and one SG90 servo for the pen.
+- **Two sizes**: standard, with a 138 x 74 mm drawing area, and wide, with 218 x 154 mm (A5 paper sideways). The wide parts fit a 256 mm print bed.
+- **Simple electronics to start**: an Arduino Uno with a CNC Shield V3 and three stepper drivers. No soldering.
+- **A browser app, nothing to install**: drop a picture in, choose a drawing style, check the preview, press Plot.
+- **Room to grow**: ESP32 firmware for WiFi and Bluetooth, and three controller boards, two of which the plotter can draw for you to etch at home.
+
+![The Doodlebed app](docs/images/app.png)
+
+## What works today
+
+This is a young project. Some parts are in daily use and some are designs that still need their first build.
+
+| Part | Status |
+|---|---|
+| NEMA 17 machine, standard size | Built and plotting |
+| Arduino Uno + CNC Shield firmware | Tested on the machine. The gentle pen landing was added afterwards: it compiles, but has not been run yet |
+| App over USB (pictures, logos, text, SVG, patterns) | Tested on the machine |
+| Wide parts (beam, X rack, bed) | Designed and checked in CAD, first print in progress |
+| NEMA 14 parts | Designed and checked in CAD, not built |
+| Pen spring cap | Designed and checked in CAD, not printed |
+| ESP32 firmware (WiFi, Bluetooth, stored jobs) | Written, not yet compiled or run |
+| ESP32 controller boards (three designs) | Pass the design-rule check, not yet built |
+| App over Bluetooth and WiFi | Needs the ESP32 firmware, so untested |
+
+If you build one of the untested parts, please open an issue and say how it went.
+
+## Build one
+
+1. **Print the parts** and collect the hardware: [docs/build-guide.md](docs/build-guide.md)
+2. **Wire the electronics**: [docs/wiring.md](docs/wiring.md)
+3. **Load the firmware**: [docs/firmware.md](docs/firmware.md)
+4. **Open the app and draw**: [docs/using-the-app.md](docs/using-the-app.md)
+
+When something does not behave: [docs/troubleshooting.md](docs/troubleshooting.md).
+
+## Quick start, if the machine is already built
+
+```bash
+git clone https://github.com/BenTech-Electronics/Doodlebed.git
+cd Doodlebed/app
+python3 -m http.server 8000
+```
+
+Open `http://localhost:8000` in Chrome or Edge, press **Connect**, pick the plotter's USB port, put the pen at the top centre of the paper and press **Plot**.
+
+## What the app does
+
+- **Picture**: turns a photo or drawing into pen strokes in six styles: Line, Logo, Outline, Hatch, Squiggle and Fill.
+- **SVG**, **Text** and **File**: plot vector files, single-stroke text, or ready-made command files.
+- **Make**: built-in generators for a spirograph, a harmonograph, a maze, a tile pattern and a QR code.
+- **Live preview**: drag the drawing to move it, drag a corner to resize, drag the round handle to turn it.
+- **Paper sizes**: A7 to A4, postcard and photo sizes, upright or sideways.
+- **Machine controls**: move by hand, pen up and down, test patterns, a command console.
+- **Plotting**: progress bar with time left, pause, stop, and a frame trace to check the position first.
+
+## What is in this repository
+
+| Folder | Contents |
+|---|---|
+| [`app/`](app/) | The browser app, a small test bench, and the page the ESP32 serves over WiFi |
+| [`firmware/`](firmware/) | Arduino sketches for the Uno + CNC Shield and for the ESP32-S3 |
+| [`hardware/`](hardware/) | Printable STL files, STEP assemblies, and the scripts that generate them |
+| [`electronics/`](electronics/) | Three ESP32 controller boards as KiCad projects, with the scripts that generate them |
+| [`docs/`](docs/) | Build guide, wiring, firmware, app guide, protocol, troubleshooting |
+
+## More
+
+- [How the plotter is commanded](docs/protocol.md), for driving it from your own programs
+- [Etch your own controller board](docs/etch-your-own-board.md), drawn by the plotter itself
+- [Pen spring cap](hardware/README.md#pen-spring-cap), for more pen pressure
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).

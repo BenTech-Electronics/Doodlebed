@@ -1,0 +1,27 @@
+Qty,Value,Designators,Footprint
+1,ESP32-S3-WROOM-1-N8,U1,ESP32-S3-WROOM-1
+3,TMC2209 stepstick (+ 2x 1x8 socket strips),"U2,U3,U4",Pololu_Breakout-16_15.2x20.3mm
+1,Motor X,J6,PinHeader_1x04_P2.54mm_Vertical
+1,Motor Ya,J7,PinHeader_1x04_P2.54mm_Vertical
+1,Motor Yb,J8,PinHeader_1x04_P2.54mm_Vertical
+1,12V 2A,J1,BarrelJack_Horizontal
+1,SS34,D1,D_SMA
+1,470uF 25V,C1,CP_Radial_D8.0mm_P3.50mm
+1,K7805-1000R3,U5,Converter_DCDC_RECOM_R-78E-0.5_THT
+4,10uF 25V,"C2,C9,C10,C11",C_1206_3216Metric_Pad1.33x1.80mm_HandSolder
+1,22uF,C3,C_0805_2012Metric_Pad1.18x1.45mm_HandSolder
+2,B5819W,"D2,D3",D_SOD-123
+1,AP2112K-3.3,U6,SOT-23-5_HandSoldering
+3,10uF,"C4,C5,C6",C_0805_2012Metric_Pad1.18x1.45mm_HandSolder
+4,100nF,"C7,C12,C13,C14",C_0805_2012Metric_Pad1.18x1.45mm_HandSolder
+4,10k,"R1,R4,R5,R6",R_0805_2012Metric_Pad1.20x1.40mm_HandSolder
+1,1uF,C8,C_0805_2012Metric_Pad1.18x1.45mm_HandSolder
+1,RESET,SW1,SW_SPST_B3U-1000P
+1,BOOT,SW2,SW_SPST_B3U-1000P
+1,USB-C,J2,USB_C_Receptacle_GCT_USB4085
+2,5.1k,"R2,R3",R_0805_2012Metric_Pad1.20x1.40mm_HandSolder
+1,Servo Z,J3,PinHeader_1x03_P2.54mm_Vertical
+1,Servo 2,J4,PinHeader_1x03_P2.54mm_Vertical
+1,Limits,J5,PinHeader_1x04_P2.54mm_Vertical
+1,1k,R7,R_0805_2012Metric_Pad1.20x1.40mm_HandSolder
+1,PWR,LED1,LED_0805_2012Metric_Pad1.15x1.40mm_HandSolder
