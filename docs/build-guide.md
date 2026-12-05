@@ -68,7 +68,7 @@ Print settings:
 - 0.2 mm layers, 2 walls, 15% infill. Slicer defaults are fine.
 - No supports are needed.
 - The files are saved in the position the parts have in the machine, not lying flat. In the slicer, lay each part down on its largest flat face. The racks and the bed go teeth up.
-- The wide beam and X rack are 240 mm long: turn them along one axis of a 256 mm bed. The wide bed plate fills most of the plate, so print it on its own. If that is too tight for your printer, build the medium version.
+- The wide beam and X rack are 240 mm long: turn them along one axis of a 256 mm bed. The wide bed plate fills most of the plate, so print it on its own. If that is too tight for your printer, build the medium version, or print the wide bed as [four pieces that lock together](../hardware/README.md#bed-in-four-pieces).
 - The bed has small round pockets underneath for [paper magnets](../hardware/README.md#paper-magnets). They need no supports.
 
 ## 4. Put it together

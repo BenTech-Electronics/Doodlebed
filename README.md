@@ -39,6 +39,14 @@ Every bed has pockets for 5 mm disc magnets, hidden under a smooth top. Glue a m
 
 Details: [hardware/README.md](hardware/README.md#paper-magnets).
 
+### Bed in four pieces
+
+![The wide bed in four pieces](docs/images/bed-4-piece.png)
+
+The wide bed nearly fills a 256 mm print bed. For smaller printers, or an easier print, it also comes as four pieces of about 126 x 127 mm. Eight printed keys press in from underneath and pull the pieces together, with no glue, and the teeth are not cut: the seam sits in the gap between two of them. On top there are only two thin lines.
+
+Details: [hardware/README.md](hardware/README.md#bed-in-four-pieces).
+
 ### Pen spring cap
 
 ![Pen spring cap](docs/images/pen-spring-cap.png)
@@ -66,6 +74,7 @@ This is a young project. Some parts are in daily use and some are designs that s
 | Wide parts (beam, X rack, bed) | Designed and checked in CAD, first print in progress |
 | Medium parts (beam, X rack, bed) | Designed and checked in CAD, not printed |
 | Magnet pockets in the beds | Designed and checked in CAD, not printed |
+| Wide bed in four pieces | Designed and checked in CAD, not printed |
 | NEMA 14 parts | Designed and checked in CAD, not built |
 | Pen spring cap | Designed and checked in CAD, not printed |
 | ESP32 firmware (WiFi, Bluetooth, stored jobs) | Written, not yet compiled or run |
@@ -118,6 +127,7 @@ Open `http://localhost:8000` in Chrome or Edge, press **Connect**, pick the plot
 - [How the plotter is commanded](docs/protocol.md), for driving it from your own programs
 - [Etch your own controller board](docs/etch-your-own-board.md), drawn by the plotter itself
 - [Paper magnets](hardware/README.md#paper-magnets), to hold the paper flat
+- [Bed in four pieces](hardware/README.md#bed-in-four-pieces), for smaller printers
 - [Pen spring cap](hardware/README.md#pen-spring-cap), for more pen pressure
 
 ## Licence

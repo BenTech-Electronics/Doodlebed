@@ -31,6 +31,7 @@
 | Standard, NEMA 14 | all of `nema14/` and `common/` |
 | Medium, NEMA 17 | all of `medium-nema17/`; parts 2, 3, 5, 8, 9 from `nema17/`; parts 6, 7 from `common/` |
 | Wide, NEMA 17 | all of `wide-nema17/`; parts 2, 3, 5, 8, 9 from `nema17/`; parts 6, 7 from `common/` |
+| Wide, on a printer too small for the bed | as Wide, but the bed from `wide-bed-4-piece/`: see [Bed in four pieces](#bed-in-four-pieces) |
 | Medium or wide, NEMA 14 | Run `python build_wide.py medium 14` or `python build_wide.py 14` in `cad/` to generate the three larger parts, then as above with `nema14/` |
 
 The files are saved in the position the parts have in the machine. Lay each one flat in the slicer. No supports are needed. More in the [build guide](../docs/build-guide.md).
@@ -79,6 +80,42 @@ Every bed has pockets for 5 mm disc magnets, hidden under a smooth top. A magnet
 
 The pocket positions are worked out in `cad/magnets.py` from the list of paper sizes there. The pockets have been checked in CAD. They have not been printed or tested yet.
 
+## Bed in four pieces
+
+![The wide bed in four pieces, seen from underneath](../docs/images/bed-4-piece.png)
+
+The wide bed is 239 x 240 mm, which fills a 256 mm print bed. [`stl/wide-bed-4-piece/`](stl/wide-bed-4-piece/) holds the same bed cut into four pieces of about 126 x 127 mm, with the magnet pockets in the same places. The pieces lock together without glue.
+
+| File | Print |
+|---|---|
+| `10_bed_wide_back_left.stl`, `..._back_right.stl`, `..._front_left.stl`, `..._front_right.stl` | 1 each |
+| `bed_key_normal.stl` | 8 |
+| `bed_key_loose.stl`, `bed_key_tight.stl` | only if normal does not fit |
+
+![A key above its pocket](../docs/images/bed-key.png)
+
+How it holds together:
+
+- **Keys.** Eight I-shaped keys press into pockets underneath that bridge the seams. The inner faces of a key's two heads lean in slightly, so the key pulls the two pieces together as it goes in.
+- **Tabs.** Flat tabs in the lower half of the plate reach under the next piece, in both directions on every seam, so the bed can be picked up in one piece.
+- **The teeth are not cut.** The seam across the bed sits in the gap between two teeth, and the tooth spacing carries on across the joint.
+
+Printing:
+
+- Print all four pieces on the same printer with the same settings and filament, teeth up, no supports. The top is only level across the seams if the pieces are the same thickness.
+- Print the keys lying flat, as saved. Print one normal key first and try it in two pieces. It should go in with a firm push. If it drops in, use tight; if it will not go in, use loose.
+
+Putting it together:
+
+1. Lay the four pieces upside down on a flat table.
+2. Push the two back pieces together, then the two front pieces, then push the two halves together. The tabs slide under the neighbouring piece.
+3. Press a key into each of the eight pockets, with the face that was up on the printer going in first. Push until it sits below the surface: nothing may stand proud, because the bed slides on this side.
+4. Turn the bed over. Run a finger across both seams and along both racks. The seams should feel like a scratch, not a step.
+
+To take a key out, turn an M3 screw two turns into the hole in its middle and pull.
+
+The pieces and keys have been checked in CAD: nothing overlaps, the top face is unbroken apart from the two seam lines, and all 101 teeth on each side are whole and evenly spaced. They have not been printed yet, so the fit of the keys and the level of the seams are untested. `python build_split_bed.py medium` makes the same set for the medium bed.
+
 ## Pen spring cap
 
 ![Pen spring cap](../docs/images/pen-spring-cap.png)
@@ -112,6 +149,7 @@ Then, in `cad/`:
 | `python build_nema14.py` | `stl/nema14/`, `stl/common/`, `step/doodlebed-nema14.step` |
 | `python build_wide.py` (or `build_wide.py 14`) | `stl/wide-nema17/`, `step/doodlebed-wide-nema17.step` |
 | `python build_wide.py medium` (or `build_wide.py medium 14`) | `stl/medium-nema17/`, `step/doodlebed-medium-nema17.step` |
+| `python build_split_bed.py` (or `build_split_bed.py medium`) | `stl/wide-bed-4-piece/`, `step/doodlebed-wide-bed-4-piece.step` |
 | `python build_spring_cap.py` | `stl/pen-spring-cap/`, `step/pen-spring-cap.step` |
 
 Each script starts from `cad/base.step`, which holds the frame, racks, pen carriage and bed, and reshapes or replaces the parts it needs. Motor size, tooth counts, clearances, extra width and spring thickness are named values at the top of each script. `magnets.py` adds the magnet pockets to every bed.
