@@ -15,6 +15,9 @@ corner:
     use a row along the front edge instead
 
 The app places the magnets by the same rule when "Paper held by magnets" is on.
+
+This file also sets how closely the bed fits between the side plates (SIDE_GAP),
+because every bed passes through add_pockets() on its way to an STL file.
 """
 import math
 
@@ -28,6 +31,11 @@ INSET = 6.0          # paper edge to pocket centre
 GEAR_STRIP = 8.0     # width of the strip the Y gears pass over, from each side edge
 SIDE_CLEAR = 6.0     # gear strip to pocket centre, at least
 FRONT = 5.5          # front edge of the bed to the centre of the front row
+
+# The base model leaves 0.5 mm between each edge of the bed and the side plate next to it,
+# which lets the bed shift 1 mm sideways while drawing. The bed is made wider to leave SIDE_GAP.
+BASE_GAP = 0.5
+SIDE_GAP = 0.2       # raise this if the bed binds between the side plates
 
 PAPERS = {           # width x length in mm, as the paper lies on the bed
     "standard": [(74, 105), (105, 74), (105, 148), (148, 105)],                  # A7 and A6
@@ -61,4 +69,21 @@ def add_pockets(bed, size):
     expected = len(spots) * math.pi * (POCKET_D / 2) ** 2 * depth
     if abs(removed - expected) > 0.01 * expected:
         raise RuntimeError("magnet pockets overlap something: removed %.1f mm3, expected %.1f" % (removed, expected))
-    return bed, len(spots)
+    return widen(bed, BASE_GAP - SIDE_GAP), len(spots)
+
+
+def widen(bed, e):
+    """Move the two halves of the bed e mm apart and fill the gap with plain plate."""
+    if e <= 0:
+        return bed
+    big = 999.0
+    def part(x0, x1, dx):
+        return bed.intersect(cq.Workplane("XY").box(x1 - x0, 2 * big, 2 * big).translate(((x0 + x1) / 2, 0, 0))).translate((dx, 0, 0))
+    strip = part(0, 2 * e, -e)
+    if abs(strip.val().Volume() - part(-2 * e, 0, e).val().Volume()) > 1e-6:
+        raise RuntimeError("the bed is not a plain plate along its middle")
+    before = bed.val().Volume()
+    out = part(-big, 0, -e).union(strip).union(part(0, big, e)).clean()
+    if abs(out.val().Volume() - before - strip.val().Volume()) > 0.01 or len(out.solids().vals()) != 1:
+        raise RuntimeError("widening the bed went wrong")
+    return out

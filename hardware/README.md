@@ -42,7 +42,7 @@ The files are saved in the position the parts have in the machine. Lay each one 
 |---|---|---|---|
 | Drawing area | 138 x 74 mm | 204 x 130 mm | 218 x 154 mm |
 | Beam and X rack | 160 mm | 227 and 226 mm | 240 mm |
-| Bed | 159 x 160 mm | 226 x 216 mm | 239 x 240 mm |
+| Bed | 159.6 x 160 mm | 226.6 x 216 mm | 239.6 x 240 mm |
 | Clear width between the Y gears | 143 mm | 210 mm | 223 mm |
 
 Medium is as narrow as it can be with A4 paper (210 mm wide) still lying clear of the Y gears. It is easier to print than wide, because it leaves more room around the part on a 256 mm print bed.
@@ -54,6 +54,8 @@ The racks are module 0.75. The larger racks are longer by whole teeth, so the to
 The NEMA 17 and NEMA 14 sets are not interchangeable: changing motor size means reprinting the beam, the side plates and the pinions.
 
 The Y pinions are larger than the X pinion (48 or 40 teeth against 20) so that the Y motors clear the table. Y therefore moves further per motor turn than X; the firmware allows for it through `Y_PINION_TEETH`.
+
+Every bed is 0.4 mm narrower than the space between the side plates, 0.2 mm on each side, so it slides freely but cannot shift sideways while drawing. If a printed bed binds, sand its two long edges lightly, or raise `SIDE_GAP` in `cad/magnets.py` and rebuild.
 
 ## Paper magnets
 
@@ -84,7 +86,7 @@ The pocket positions are worked out in `cad/magnets.py` from the list of paper s
 
 ![The wide bed in four pieces, seen from underneath](../docs/images/bed-4-piece.png)
 
-The wide bed is 239 x 240 mm, which fills a 256 mm print bed. [`stl/wide-bed-4-piece/`](stl/wide-bed-4-piece/) holds the same bed cut into four pieces of about 126 x 127 mm, with the magnet pockets in the same places. The pieces lock together without glue.
+The wide bed is 239.6 x 240 mm, which fills a 256 mm print bed. [`stl/wide-bed-4-piece/`](stl/wide-bed-4-piece/) holds the same bed cut into four pieces of about 126 x 127 mm, with the magnet pockets in the same places. The pieces lock together without glue.
 
 | File | Print |
 |---|---|
