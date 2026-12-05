@@ -59,6 +59,7 @@ Press **Trace frame** to watch the pen travel round the outline of the drawing w
 ## Place it
 
 - Choose a **Paper** size and direction, or leave it at the whole machine area.
+- Tick **Paper held by magnets** if you use the [magnet pockets](../hardware/README.md#paper-magnets) in the bed. The preview shows the four magnets, and the drawing stays 10 mm from the paper edges so the pen cannot run into them. If you move or resize the drawing by hand, keep it off the magnets.
 - In the preview, drag the drawing to move it, drag a corner to resize it, and drag the round handle to turn it. **Reset placement** undoes this.
 - **Mirror** and **Flip** turn the drawing over.
 - **Shortest pen travel** reorders the strokes to save time. **Simplify** removes tiny details.
@@ -75,7 +76,7 @@ Keep the browser tab open while plotting over USB or Bluetooth: the app sends th
 
 Open **Machine settings** at the bottom of the left panel once, when you set the machine up. The settings are remembered in the browser.
 
-- **Machine size**: Standard or Wide. Set this first, or drawings are scaled for the wrong area.
+- **Machine size**: Standard, Medium or Wide. Set this first, or drawings are scaled for the wrong area.
 - **Pen up angle** and **Pen down angle**: servo angles, 150 and 90 by default. Bring them closer together for a smaller pen lift.
 - **Reverse X** and **Reverse Y**: tick one if drawings come out mirrored.
 

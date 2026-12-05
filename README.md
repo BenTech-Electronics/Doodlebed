@@ -6,7 +6,8 @@ A small pen plotter you print yourself. It draws pictures, logos, text, SVG file
 
 - **Printed frame**: every structural part comes off an ordinary 3D printer with no supports. The pen moves on a toothed rack, and the whole bed slides under it on two more.
 - **Real stepper motors**: three NEMA 17 (or NEMA 14) motors and one SG90 servo for the pen.
-- **Two sizes**: standard, with a 138 x 74 mm drawing area, and wide, with 218 x 154 mm (A5 paper sideways). The wide parts fit a 256 mm print bed.
+- **Three sizes**: standard, with a 138 x 74 mm drawing area; medium, with 204 x 130 mm; and wide, with 218 x 154 mm (A5 paper sideways). Medium and wide take paper as wide as A4, and their parts fit a 256 mm print bed.
+- **Magnets hold the paper**: the bed has hidden pockets for 5 mm magnets under a smooth top. A second magnet on each corner of the paper keeps it flat.
 - **Simple electronics to start**: an Arduino Uno with a CNC Shield V3 and three stepper drivers. No soldering.
 - **A browser app, nothing to install**: drop a picture in, choose a drawing style, check the preview, press Plot.
 - **Room to grow**: ESP32 firmware for WiFi and Bluetooth, and three controller boards, two of which the plotter can draw for you to etch at home.
@@ -23,6 +24,8 @@ This is a young project. Some parts are in daily use and some are designs that s
 | Arduino Uno + CNC Shield firmware | Tested on the machine. The gentle pen landing was added afterwards: it compiles, but has not been run yet |
 | App over USB (pictures, logos, text, SVG, patterns) | Tested on the machine |
 | Wide parts (beam, X rack, bed) | Designed and checked in CAD, first print in progress |
+| Medium parts (beam, X rack, bed) | Designed and checked in CAD, not printed |
+| Magnet pockets in the beds | Designed and checked in CAD, not printed |
 | NEMA 14 parts | Designed and checked in CAD, not built |
 | Pen spring cap | Designed and checked in CAD, not printed |
 | ESP32 firmware (WiFi, Bluetooth, stored jobs) | Written, not yet compiled or run |
@@ -56,7 +59,7 @@ Open `http://localhost:8000` in Chrome or Edge, press **Connect**, pick the plot
 - **SVG**, **Text** and **File**: plot vector files, single-stroke text, or ready-made command files.
 - **Make**: built-in generators for a spirograph, a harmonograph, a maze, a tile pattern and a QR code.
 - **Live preview**: drag the drawing to move it, drag a corner to resize, drag the round handle to turn it.
-- **Paper sizes**: A7 to A4, postcard and photo sizes, upright or sideways.
+- **Paper sizes**: A7 to A4, postcard and photo sizes, upright or sideways. With "Paper held by magnets" ticked, the drawing stays clear of the magnets.
 - **Machine controls**: move by hand, pen up and down, test patterns, a command console.
 - **Plotting**: progress bar with time left, pause, stop, and a frame trace to check the position first.
 
@@ -74,6 +77,7 @@ Open `http://localhost:8000` in Chrome or Edge, press **Connect**, pick the plot
 
 - [How the plotter is commanded](docs/protocol.md), for driving it from your own programs
 - [Etch your own controller board](docs/etch-your-own-board.md), drawn by the plotter itself
+- [Paper magnets](hardware/README.md#paper-magnets), to hold the paper flat
 - [Pen spring cap](hardware/README.md#pen-spring-cap), for more pen pressure
 
 ## Licence

@@ -9,6 +9,8 @@ Writes  ../step/doodlebed-nema17.step   full assembly, for viewing
         ../stl/nema17/*.stl             the parts that depend on the motor size
         ../stl/common/*.stl             the parts every build shares
 
+The bed gets its magnet pockets from magnets.py.
+
 Frame of the model (mm): X = along the gantry, Y = up, Z = along the bed.
 The X motor shaft is the Z axis through the origin; the table is at y = -33.5.
 """
@@ -16,6 +18,8 @@ import math
 import os
 
 import cadquery as cq
+
+import magnets
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, "base.step")
@@ -210,6 +214,9 @@ def main():
         os.makedirs(os.path.join(STL, sub), exist_ok=True)
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     for name, shape, colour, changed in parts:
+        if name == "10_bed":
+            shape, n = magnets.add_pockets(shape, "standard")
+            print("10_bed: %d magnet pockets" % n)
         assy.add(shape, name=name, color=colour)
         if name[0].isdigit():                       # a printed part (motors and servo are not)
             cq.exporters.export(shape, os.path.join(STL, "nema17" if changed else "common", name + ".stl"),

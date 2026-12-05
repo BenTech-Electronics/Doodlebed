@@ -12,16 +12,16 @@
 
 | No. | Part | File | Folder |
 |---|---|---|---|
-| 1 | Beam | `1_beam_*.stl` | `nema17/`, `nema14/` or `wide-nema17/` |
+| 1 | Beam | `1_beam_*.stl` | `nema17/`, `nema14/`, `medium-nema17/` or `wide-nema17/` |
 | 2 | Side plate, left | `2_side_plate_L_*.stl` | `nema17/` or `nema14/` |
 | 3 | Side plate, right | `3_side_plate_R_*.stl` | `nema17/` or `nema14/` |
-| 4 | X rack | `4_x_rack*.stl` | `common/` or `wide-nema17/` |
+| 4 | X rack | `4_x_rack*.stl` | `common/`, `medium-nema17/` or `wide-nema17/` |
 | 5 | X pinion, 20 teeth | `5_x_pinion_20T_*.stl` | `nema17/` or `nema14/` |
 | 6 | Pen carriage | `6_z_carriage.stl` | `common/` |
 | 7 | Pen holder | `7_pen_holder.stl` | `common/` |
 | 8 | Y pinion, left | `8_y_pinion_*_L_*.stl` | `nema17/` (48 teeth) or `nema14/` (40 teeth) |
 | 9 | Y pinion, right | `9_y_pinion_*_R_*.stl` | `nema17/` (48 teeth) or `nema14/` (40 teeth) |
-| 10 | Bed | `10_bed*.stl` | `common/` or `wide-nema17/` |
+| 10 | Bed | `10_bed*.stl` | `common/`, `medium-nema17/` or `wide-nema17/` |
 
 ## What to print
 
@@ -29,24 +29,55 @@
 |---|---|
 | Standard, NEMA 17 | all of `nema17/` and `common/` |
 | Standard, NEMA 14 | all of `nema14/` and `common/` |
+| Medium, NEMA 17 | all of `medium-nema17/`; parts 2, 3, 5, 8, 9 from `nema17/`; parts 6, 7 from `common/` |
 | Wide, NEMA 17 | all of `wide-nema17/`; parts 2, 3, 5, 8, 9 from `nema17/`; parts 6, 7 from `common/` |
-| Wide, NEMA 14 | Run `python build_wide.py 14` in `cad/` to generate the three wide parts, then as above with `nema14/` |
+| Medium or wide, NEMA 14 | Run `python build_wide.py medium 14` or `python build_wide.py 14` in `cad/` to generate the three larger parts, then as above with `nema14/` |
 
 The files are saved in the position the parts have in the machine. Lay each one flat in the slicer. No supports are needed. More in the [build guide](../docs/build-guide.md).
 
 ## Sizes
 
-| | Standard | Wide |
-|---|---|---|
-| Drawing area | 138 x 74 mm | 218 x 154 mm |
-| Beam and X rack | 160 mm | 240 mm |
-| Bed | 159 x 160 mm | 239 x 240 mm |
+| | Standard | Medium | Wide |
+|---|---|---|---|
+| Drawing area | 138 x 74 mm | 204 x 130 mm | 218 x 154 mm |
+| Beam and X rack | 160 mm | 227 and 226 mm | 240 mm |
+| Bed | 159 x 160 mm | 226 x 216 mm | 239 x 240 mm |
+| Clear width between the Y gears | 143 mm | 210 mm | 223 mm |
 
-The racks are module 0.75. The wide racks are longer by whole teeth, so the tooth pitch is the same and the firmware needs no change.
+Medium is as narrow as it can be with A4 paper (210 mm wide) still lying clear of the Y gears. It is easier to print than wide, because it leaves more room around the part on a 256 mm print bed.
+
+The beam, X rack and bed of one size belong together: a bed only fits the beam of its own size.
+
+The racks are module 0.75. The larger racks are longer by whole teeth, so the tooth pitch is the same and the firmware needs no change.
 
 The NEMA 17 and NEMA 14 sets are not interchangeable: changing motor size means reprinting the beam, the side plates and the pinions.
 
 The Y pinions are larger than the X pinion (48 or 40 teeth against 20) so that the Y motors clear the table. Y therefore moves further per motor turn than X; the firmware allows for it through `Y_PINION_TEETH`.
+
+## Paper magnets
+
+![Paper held by four magnets](../docs/images/paper-magnets.png)
+
+Every bed has pockets for 5 mm disc magnets, hidden under a smooth top. A magnet glued into a pocket and a second magnet on top of the paper hold a corner of the paper down.
+
+![The pockets, seen from below](../docs/images/magnet-pockets.png)
+
+| Bed | Pockets | Paper they suit |
+|---|---|---|
+| Standard | 14 | A7 and A6, upright or sideways |
+| Medium | 14 | A6 and A5, upright or sideways; A4 upright |
+| Wide | 16 | A6 and A5, upright or sideways; A4 upright |
+
+- The pockets are 5.2 mm wide and open underneath, with 0.6 mm of plate left above them. Magnets 1 to 3 mm thick fit. They print without supports.
+- Fill only the pockets for the paper you use: four for each size. Glue each magnet in from below, pushed up against the top, and all the same way up. The bed slides on the table, so a loose magnet would drag.
+- The paper lies centred, with its top edge 74 mm from the back edge of the bed. The back edge is the one behind the beam, away from the pen. The pockets are 6 mm in from the corners of the paper, so the top magnets find their own places.
+- Set the pen on the top edge of the paper, in the middle, and press **Set zero here**, as usual.
+- In the app, tick **Paper held by magnets**. The preview then shows the magnets, and the drawing stays 10 mm from the paper edges.
+- Keep the top magnets under 4 mm tall: the pen carriage passes 6 mm above the bed.
+- Paper longer than the bed hangs over the front edge. Its lower magnets then go on the row of pockets along the front edge.
+- Nothing may sit on the 8 mm along each side edge: the Y gears pass 0.3 mm above it. On the standard bed, A6 sideways and postcards are wide enough to reach under the gears, so they must lie flat.
+
+The pocket positions are worked out in `cad/magnets.py` from the list of paper sizes there. The pockets have been checked in CAD. They have not been printed or tested yet.
 
 ## Pen spring cap
 
@@ -80,6 +111,7 @@ Then, in `cad/`:
 | `python build_nema17.py` | `stl/nema17/`, `stl/common/`, `step/doodlebed-nema17.step` |
 | `python build_nema14.py` | `stl/nema14/`, `stl/common/`, `step/doodlebed-nema14.step` |
 | `python build_wide.py` (or `build_wide.py 14`) | `stl/wide-nema17/`, `step/doodlebed-wide-nema17.step` |
+| `python build_wide.py medium` (or `build_wide.py medium 14`) | `stl/medium-nema17/`, `step/doodlebed-medium-nema17.step` |
 | `python build_spring_cap.py` | `stl/pen-spring-cap/`, `step/pen-spring-cap.step` |
 
-Each script starts from `cad/base.step`, which holds the frame, racks, pen carriage and bed, and reshapes or replaces the parts it needs. Motor size, tooth counts, clearances, extra width and spring thickness are named values at the top of each script.
+Each script starts from `cad/base.step`, which holds the frame, racks, pen carriage and bed, and reshapes or replaces the parts it needs. Motor size, tooth counts, clearances, extra width and spring thickness are named values at the top of each script. `magnets.py` adds the magnet pockets to every bed.
