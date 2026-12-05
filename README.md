@@ -14,16 +14,26 @@ A small pen plotter you print yourself. It draws pictures, logos, text, SVG file
 
 ![The Doodlebed app](docs/images/app.png)
 
-## Sizes
+## Choose your size
 
-| | Standard | Medium | Wide |
-|---|---|---|---|
-| Drawing area | 138 x 74 mm | 204 x 130 mm | 218 x 154 mm |
-| Bed | 159 x 160 mm | 226 x 216 mm | 239 x 240 mm |
-| Paper | Up to a 6 x 4 in postcard | Up to A4 width | Up to A4 width |
-| Largest printed part | 160 mm | 227 mm | 240 mm |
+There are three sizes. They share every part except the beam, the X rack and the bed. The pictures are at the same scale; each shows paper held by four magnets.
 
-The three sizes share everything except the beam, the X rack and the bed. Medium is the easier of the two larger sizes to print: it leaves more room around the parts on a 256 mm print bed. More in [hardware/README.md](hardware/README.md#sizes).
+| Standard | Medium | Wide |
+|:---:|:---:|:---:|
+| ![Standard size](docs/images/size-standard.png) | ![Medium size](docs/images/size-medium.png) | ![Wide size](docs/images/size-wide.png) |
+| Draws 138 x 74 mm | Draws 204 x 130 mm | Draws 218 x 154 mm |
+| Bed 159 x 160 mm | Bed 226 x 216 mm | Bed 239 x 240 mm |
+| Paper up to a 6 x 4 in postcard | Paper up to A4 width | Paper up to A4 width |
+| Largest part 160 mm | Largest part 227 mm | Largest part 240 mm |
+| Built and plotting | Not printed yet | First print in progress |
+
+Which one:
+
+- **Standard** is the one to start with: it is small, quick to print and the only size that has been built so far.
+- **Medium** is as narrow as a bed can be with A4-width paper still clear of the gears. It leaves more room on a 256 mm print bed than wide does.
+- **Wide** draws the largest picture. Its bed nearly fills a 256 mm print bed, so it also comes as [four pieces that lock together](#bed-in-four-pieces).
+
+All three take NEMA 17 or NEMA 14 motors. More in [hardware/README.md](hardware/README.md#sizes).
 
 ## Extras
 
