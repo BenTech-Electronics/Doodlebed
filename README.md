@@ -7,7 +7,7 @@ A small pen plotter you print yourself. It draws pictures, logos, text, SVG file
 - **Printed frame**: every structural part comes off an ordinary 3D printer with no supports. The pen moves on a toothed rack, and the whole bed slides under it on two more.
 - **Real stepper motors**: three NEMA 17 (or NEMA 14) motors and one SG90 servo for the pen.
 - **Three sizes**: standard, with a 138 x 74 mm drawing area; medium, with 204 x 130 mm; and wide, with 218 x 154 mm (A5 paper sideways). Medium and wide take paper as wide as A4, and their parts fit a 256 mm print bed.
-- **Magnets hold the paper**: the bed has hidden pockets for 5 mm magnets under a smooth top. A second magnet on each corner of the paper keeps it flat.
+- **Magnets hold the paper**: the bed has hidden pockets for 6 mm magnets under a smooth top. A second magnet on each corner of the paper keeps it flat.
 - **Simple electronics to start**: an Arduino Uno with a CNC Shield V3 and three stepper drivers. No soldering.
 - **A browser app, nothing to install**: drop a picture in, choose a drawing style, check the preview, press Plot.
 - **Room to grow**: ESP32 firmware for WiFi and Bluetooth, and three controller boards, two of which the plotter can draw for you to etch at home.
@@ -41,7 +41,7 @@ All three take NEMA 17 or NEMA 14 motors. More in [hardware/README.md](hardware/
 
 ![Paper held by four magnets](docs/images/paper-magnets.png)
 
-Every bed has pockets for 5 mm disc magnets, hidden under a smooth top. Glue a magnet into the pocket under each corner of the paper, lay the paper down, and put a second magnet on top of each corner. Nothing sticks up in the drawing area, and the paper stays flat without tape.
+Every bed has pockets for 6 mm disc magnets, hidden under a smooth top. Glue a magnet into the pocket under each corner of the paper, lay the paper down, and put a second magnet on top of each corner. Nothing sticks up in the drawing area, and the paper stays flat without tape.
 
 - The pockets open underneath, so the top of the bed stays smooth and the bed prints without supports.
 - There are pockets for A7 to A4 paper, upright or sideways, depending on the bed size. You only fill the four you use.

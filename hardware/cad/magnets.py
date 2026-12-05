@@ -1,6 +1,6 @@
 """Magnet pockets in the bed, for holding the paper down.
 
-A 5 mm magnet is glued into a pocket from underneath; a second magnet goes on
+A 6 mm magnet is glued into a pocket from underneath; a second magnet goes on
 top of the paper. The pockets stop short of the top face, so the bed stays
 smooth to draw on and a magnet can never be pulled out upward.
 
@@ -20,7 +20,7 @@ import math
 
 import cadquery as cq
 
-POCKET_D = 5.2       # for 5 mm magnets, 1 to 3 mm thick
+POCKET_D = 6.2       # for 6 mm magnets, 1 to 3 mm thick
 SKIN = 0.6           # plate left above a pocket
 PLATE = 4.0          # thickness of the bed plate
 START = 74.0         # back edge of the bed to the top edge of the paper

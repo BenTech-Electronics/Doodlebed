@@ -571,7 +571,7 @@ function drawBase() {
   }
   for (const [mx, my] of magnetSpots()) {           // the magnets holding the paper
     c.fillStyle = "#9aa0ab"; c.strokeStyle = "#5b616c"; c.lineWidth = d;
-    c.beginPath(); c.arc(X(mx), Y(my), 2.5 / MM * T.s, 0, 2 * Math.PI); c.fill(); c.stroke();
+    c.beginPath(); c.arc(X(mx), Y(my), 3 / MM * T.s, 0, 2 * Math.PI); c.fill(); c.stroke();
   }
   if ($("showtravel").checked && JOB.polys.length) {            // pen-up moves
     c.strokeStyle = "#2f5bea55"; c.lineWidth = d; c.setLineDash([4 * d, 4 * d]); c.beginPath();

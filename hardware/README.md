@@ -59,7 +59,7 @@ The Y pinions are larger than the X pinion (48 or 40 teeth against 20) so that t
 
 ![Paper held by four magnets](../docs/images/paper-magnets.png)
 
-Every bed has pockets for 5 mm disc magnets, hidden under a smooth top. A magnet glued into a pocket and a second magnet on top of the paper hold a corner of the paper down.
+Every bed has pockets for 6 mm disc magnets, hidden under a smooth top. A magnet glued into a pocket and a second magnet on top of the paper hold a corner of the paper down.
 
 ![The pockets, seen from below](../docs/images/magnet-pockets.png)
 
@@ -69,7 +69,7 @@ Every bed has pockets for 5 mm disc magnets, hidden under a smooth top. A magnet
 | Medium | 14 | A6 and A5, upright or sideways; A4 upright |
 | Wide | 16 | A6 and A5, upright or sideways; A4 upright |
 
-- The pockets are 5.2 mm wide and open underneath, with 0.6 mm of plate left above them. Magnets 1 to 3 mm thick fit. They print without supports.
+- The pockets are 6.2 mm wide and open underneath, with 0.6 mm of plate left above them. Magnets 1 to 3 mm thick fit. They print without supports.
 - Fill only the pockets for the paper you use: four for each size. Glue each magnet in from below, pushed up against the top, and all the same way up. The bed slides on the table, so a loose magnet would drag.
 - The paper lies centred, with its top edge 74 mm from the back edge of the bed. The back edge is the one behind the beam, away from the pen. The pockets are 6 mm in from the corners of the paper, so the top magnets find their own places.
 - Set the pen on the top edge of the paper, in the middle, and press **Set zero here**, as usual.

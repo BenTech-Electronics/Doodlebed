@@ -31,7 +31,7 @@ The NEMA 17 standard machine is the one that has been built and used. See the st
 | Motor cables | 3 | 4-wire, with a 4-pin Dupont plug at the shield end |
 | USB cable for the Uno | 1 | |
 | Filament | roughly 200 g | PLA is fine. The amount is an estimate |
-| Disc magnets, 5 mm across, 1 to 3 mm thick | 8 | Optional, to hold the paper: 4 in the bed and 4 on top, for one paper size. Plus a drop of superglue for each bed magnet |
+| Disc magnets, 6 mm across, 1 to 3 mm thick | 8 | Optional, to hold the paper: 4 in the bed and 4 on top, for one paper size. Plus a drop of superglue for each bed magnet |
 
 Screws:
 
