@@ -18,7 +18,6 @@ const int EN_PIN  = 8;                // all drivers, active low
 // Pen servo signal. The Z end-stop pin is D11 on CNC Shield V3.0 and D12 on later
 // versions, so the signal is sent on both; D13 (the Uno's "L" lamp) flickers along as a check.
 const int SERVO_PINS[] = {11, 12, 13};
-const int SR1     = 11;
 
 // The two Y motors face each other, so by default they turn opposite ways.
 const bool X_INVERT  = true;          // flip if an axis runs backwards (true: this machine drew mirrored without it)
@@ -38,9 +37,11 @@ const float USTEP_PER_MM_X = FULL_STEPS * MICROSTEPS / MM_PER_REV_X;
 const float USTEP_PER_MM_Y = FULL_STEPS * MICROSTEPS / MM_PER_REV_Y;
 
 // ------------------------------------------------------------------ motion
-float MAX_SPEED   = 60.0;    // mm/s
-float START_SPEED = 8.0;     // mm/s, speed a move may start/stop at instantly
-float ACCEL       = 1000.0;  // mm/s^2
+float MAX_SPEED   = 60.0;    // mm/s, top speed until the app asks for another with the F command
+float START_SPEED = 8.0;     // mm/s, speed the machine may start or stop at instantly; also sets how
+                             // fast it takes corners (see queue_move)
+float ACCEL       = 1000.0;  // mm/s^2, also the most sideways pull allowed in a curve
+const float SPEED_LIMIT = 120.0;           // the F command cannot ask for more than this
 const int STEP_PULSE_US = 4;
 const unsigned long IDLE_OFF_MS = 30000;   // release motors after this long idle
 
@@ -50,7 +51,7 @@ const unsigned int PERIOD_US = 20000;
 
 // Absolute position, so rounding never accumulates between moves.
 long pos_units_x = 0, pos_units_y = 0;   // commanded, protocol units
-long pos_ustep_x = 0, pos_ustep_y = 0;   // actual, microsteps
+long pos_ustep_x = 0, pos_ustep_y = 0;   // commanded, microsteps
 unsigned long last_move_ms = 0;
 bool motors_on = false;
 
@@ -75,7 +76,31 @@ void wait_us(unsigned long us){
   if (us > 3) delayMicroseconds((unsigned int)us);
 }
 
-void moveby(long ux, long uy){
+// ------------------------------------------------------------- move queue
+// Moves wait in a short queue, and the plotter answers OK as soon as a move is in it.
+// Knowing the next few moves lets it keep its speed through gentle corners instead of
+// stopping at the end of every line. Speeds are kept squared (e = v * v), because then
+// accelerating over a distance d is a plain addition: e += 2 * ACCEL * d.
+struct Move {
+  long dx, dy;        // microsteps
+  float len;          // mm
+  float ux, uy;       // direction, length 1
+  float e_max;        // top speed of this move, squared
+  float e_in;         // highest speed, squared, at which this move may be entered
+};
+const byte QSIZE = 8;
+Move q[QSIZE];
+byte q_head = 0, q_count = 0;          // q[q_head] is the move being made
+// The queue is only filled this far ahead of the pen, so that Stop and Pause in the app
+// still act quickly. It is more than the distance needed to brake from top speed.
+const float LOOK_AHEAD_MM = 10.0;
+float head_left = 0;                   // mm still to go in the move being made
+float queued_mm = 0;                   // total length of the moves waiting behind it
+float speed_now = MAX_SPEED;           // top speed given to new moves
+float cur_e = 0;                       // present speed, squared
+
+// Add a move to the queue. Returns false if it is too short to make a step.
+bool queue_move(long ux, long uy){
   pos_units_x += ux;
   pos_units_y += uy;
   long tx = lround(pos_units_x * MM_PER_UNIT * USTEP_PER_MM_X);
@@ -84,47 +109,122 @@ void moveby(long ux, long uy){
   long dy = ty - pos_ustep_y;
   pos_ustep_x = tx;
   pos_ustep_y = ty;
-  if (dx == 0 && dy == 0) return;
+  if (dx == 0 && dy == 0) return false;
 
+  Move &m = q[(q_head + q_count) % QSIZE];
+  float mmx = dx / USTEP_PER_MM_X, mmy = dy / USTEP_PER_MM_Y;
+  m.dx = dx; m.dy = dy;
+  m.len = sqrt(mmx * mmx + mmy * mmy);
+  m.ux = mmx / m.len; m.uy = mmy / m.len;
+  m.e_max = speed_now * speed_now;
+
+  // Corner speed: how fast the machine may be going where the move before meets this one.
+  // Two rules, the slower one counts, and it is never less than START_SPEED:
+  //  - Turning by an angle t at speed v changes the velocity at once by 2 * v * sin(t / 2).
+  //    That jump is kept to START_SPEED, the same jump as starting from rest.
+  //  - A curve drawn as many short lines is a string of small corners. Its radius is about
+  //    (line length) / (2 * sin(t / 2)), and v * v / radius is kept to ACCEL.
+  const float e_start = START_SPEED * START_SPEED;
+  float e_in = e_start;
+  if (q_count){
+    Move &prev = q[(q_head + q_count - 1) % QSIZE];
+    float s2 = (1.0 - (prev.ux * m.ux + prev.uy * m.uy)) * 0.5;      // sin(t / 2), squared
+    if (s2 < 0.00001) e_in = m.e_max;                                // straight on
+    else {
+      e_in = e_start / (4.0 * s2);
+      float e_curve = ACCEL * (prev.len < m.len ? prev.len : m.len) / (2.0 * sqrt(s2));
+      if (e_curve < e_in) e_in = e_curve;
+      if (e_in < e_start) e_in = e_start;
+    }
+    if (e_in > m.e_max) e_in = m.e_max;
+    if (e_in > prev.e_max) e_in = prev.e_max;
+  }
+  m.e_in = e_in;
+  if (q_count) queued_mm += m.len; else head_left = m.len;
+  q_count++;
+  return true;
+}
+
+// The speed, squared, at which the move being made may end: the fastest from which the
+// machine can still take every corner in the queue and stop at the end of the last move.
+float exit_speed(){
+  float e = START_SPEED * START_SPEED;
+  for (byte k = q_count; k-- > 1; ){
+    Move &m = q[(q_head + k) % QSIZE];
+    e += 2.0 * ACCEL * m.len;
+    if (e > m.e_max) e = m.e_max;
+    if (e > m.e_in) e = m.e_in;
+  }
+  return e;
+}
+
+void poll_serial();
+
+// Make the move at the head of the queue, reading the serial port between steps.
+void run_move(){
+  Move &m = q[q_head];
   motors(true);
-  digitalWrite(X_DIR,  ((dx > 0) != X_INVERT)  ? HIGH : LOW);
-  digitalWrite(YA_DIR, ((dy > 0) != YA_INVERT) ? HIGH : LOW);
-  digitalWrite(YB_DIR, ((dy > 0) != YB_INVERT) ? HIGH : LOW);
+  digitalWrite(X_DIR,  ((m.dx > 0) != X_INVERT)  ? HIGH : LOW);
+  digitalWrite(YA_DIR, ((m.dy > 0) != YA_INVERT) ? HIGH : LOW);
+  digitalWrite(YB_DIR, ((m.dy > 0) != YB_INVERT) ? HIGH : LOW);
   delayMicroseconds(20);
 
-  long ax = labs(dx), ay = labs(dy);
+  long ax = labs(m.dx), ay = labs(m.dy);
   long n = ax > ay ? ax : ay;                  // steps on the dominant axis
-  float mmx = ax / USTEP_PER_MM_X, mmy = ay / USTEP_PER_MM_Y;
-  float len = sqrt(mmx * mmx + mmy * mmy);     // path length, mm
-  float mm_per_tick = len / n;
+  float mm_per_tick = m.len / n;
   float us_mm = mm_per_tick * 1e6;
+  float gain = 2.0 * ACCEL * mm_per_tick;      // what one step of acceleration adds to e
+  const float e_start = START_SPEED * START_SPEED;
 
+  float e_out = exit_speed();
+  byte seen = q_count;
   long ex = n / 2, ey = n / 2;                 // Bresenham error terms
+  float e_timed = 0;                           // the speed that `wait` was worked out for
+  unsigned long wait = 0;                      // microseconds between steps
+  unsigned long t = micros();
   for (long i = 0; i < n; i++){
-    // trapezoid: limited by distance from the start and distance to the end
-    long edge = i < n - 1 - i ? i : n - 1 - i;
-    float v = sqrt(START_SPEED * START_SPEED + 2.0 * ACCEL * edge * mm_per_tick);
-    if (v > MAX_SPEED) v = MAX_SPEED;
+    if (q_count != seen){                      // a new move arrived: we may be allowed to end faster
+      e_out = exit_speed();
+      seen = q_count;
+    }
+    float left = n - 1 - i;                    // steps still to go after this one
+    head_left = mm_per_tick * left;
+    float e = cur_e + gain;                    // speed up ...
+    float brake = e_out + gain * left;         // ... but never past what still lets us slow to e_out
+    if (e > m.e_max) e = m.e_max;
+    if (e > brake) e = brake;
+    if (e < e_start) e = e_start;
+    cur_e = e;
 
     ex -= ax; if (ex < 0){ ex += n; pulse(X_STEP); }
     ey -= ay; if (ey < 0){ ey += n; pulse(YA_STEP); pulse(YB_STEP); }
 
-    wait_us((unsigned long)(us_mm / v));
+    if (e != e_timed){ wait = (unsigned long)(us_mm / sqrt(e)); e_timed = e; }
+    t += wait;                                 // when the next step is due
+    do poll_serial(); while ((long)(micros() - t) < 0);
+    if ((long)(micros() - t) > 150) t = micros();   // fell behind while reading a command: do not rush to catch up
   }
+  q_head = (q_head + 1) % QSIZE;
+  q_count--;
+  if (q_count > 1){ head_left = q[q_head].len; queued_mm -= head_left; }
+  else { head_left = q_count ? q[q_head].len : 0; queued_mm = 0; }      // nothing behind it: clears rounding too
   last_move_ms = millis();
 }
 
-// Soft pen landing: the servo glides to the new angle over the first SERVO_RAMP of its
-// 25 pulses (20 ms each) instead of jumping there, so the pen is set down on the paper
-// rather than dropped. A pen move takes 0.5 s either way. 0 = jump, as before.
-const int SERVO_RAMP = 12;
+// -------------------------------------------------------------- pen servo
+// Soft pen landing: the servo glides to the new angle over SERVO_RAMP pulses (20 ms each)
+// instead of jumping there, so the pen is set down on the paper rather than dropped. It then
+// gets SERVO_HOLD more pulses while it arrives. A pen move takes (RAMP + HOLD) * 20 ms = 0.24 s.
+// If the pen does not lift or drop all the way, raise SERVO_HOLD. SERVO_RAMP 0 = jump.
+const int SERVO_RAMP = 8;
+const int SERVO_HOLD = 4;
 int sr_last_us = 0;                            // where the servo is now; 0 = not known yet
 
-void sr_write(int pin, int ang){
+void sr_write(int ang){
   long to = map(ang, 0, 180, SERVO_MIN_US, SERVO_MAX_US);
   long from = sr_last_us ? sr_last_us : to;
-  (void)pin;
-  for (int i = 0; i < 25; i++){
+  int pulses = sr_last_us ? SERVO_RAMP + SERVO_HOLD : 25;      // the first move may be a long one
+  for (int i = 0; i < pulses; i++){
     unsigned int n = i < SERVO_RAMP ? from + (to - from) * (i + 1) / SERVO_RAMP : to;
     for (int p : SERVO_PINS) digitalWrite(p, HIGH);
     delayMicroseconds(n);
@@ -134,27 +234,66 @@ void sr_write(int pin, int ang){
   sr_last_us = to;
 }
 
-const char* parse_run(char* buffer){
-  if (buffer[0] == 'l'){
-    char *comma = strchr(buffer, ',');
-    if (comma != NULL){
-      *comma = '\0';
-      long x = atol(buffer + 1);
-      long y = atol(comma + 1);
-      moveby(x, y);
-      return "OK";
-    }
-  }else if (buffer[0] == 'Z'){
-    int z = atoi(buffer + 1);
-    sr_write(SR1, z);
-    return "OK";
-  }
-  return "ERR";
-}
-
+// ---------------------------------------------------------------- commands
 const int BUFFER_SIZE = 48;
 char buffer[BUFFER_SIZE];
 int bufidx = 0;
+bool line_ready = false;                       // a whole command is in the buffer, not yet answered
+
+void reply(const char* r){
+  Serial.print(r);
+  Serial.print("\n");
+  line_ready = false;
+}
+
+// Act on the command in the buffer, if it can be done now. A move needs room in the queue.
+// A pen move, or anything else, waits until the queued moves are finished. So does a move
+// of no length: `l0,0` is how the app asks "tell me when you have stopped".
+void try_line(){
+  char c = buffer[0];
+  if (c == 'l'){
+    char *comma = strchr(buffer, ',');
+    if (comma == NULL){ reply("ERR"); return; }
+    long dx = atol(buffer + 1), dy = atol(comma + 1);
+    if (dx == 0 && dy == 0){
+      if (q_count == 0) reply("OK");
+      return;
+    }
+    if (q_count >= QSIZE || (q_count && head_left + queued_mm > LOOK_AHEAD_MM)) return;
+    queue_move(dx, dy);
+    reply("OK");
+  }else if (c == 'F'){                          // top speed for the moves that follow, mm/s
+    long v = atol(buffer + 1);
+    speed_now = v < 5 ? 5 : v > SPEED_LIMIT ? SPEED_LIMIT : v;
+    reply("OK");
+  }else{
+    if (q_count) return;
+    if (c == 'Z'){
+      sr_write(atoi(buffer + 1));
+      reply("OK");
+    }else if (c == 'A'){                        // acceleration, mm/s^2
+      long a = atol(buffer + 1);
+      ACCEL = a < 50 ? 50 : a > 5000 ? 5000 : a;
+      reply("OK");
+    }else reply("ERR");
+  }
+}
+
+// Read at most one character. Called all the time, also between the steps of a move.
+void poll_serial(){
+  if (line_ready){ try_line(); return; }
+  if (!Serial.available()) return;
+  char c = Serial.read();
+  if (c == '\n'){
+    buffer[bufidx] = '\0';
+    bufidx = 0;
+    line_ready = true;
+    try_line();
+  }else if (c != '\r'){
+    if (bufidx < BUFFER_SIZE - 1) buffer[bufidx++] = c;
+    else bufidx = 0;
+  }
+}
 
 void setup() {
   Serial.begin(115200);
@@ -162,25 +301,14 @@ void setup() {
   digitalWrite(EN_PIN, HIGH);
   const int outs[] = {X_STEP, X_DIR, YA_STEP, YA_DIR, YB_STEP, YB_DIR, 11, 12, 13};
   for (unsigned int i = 0; i < sizeof(outs) / sizeof(outs[0]); i++) pinMode(outs[i], OUTPUT);
-  sr_write(SR1, 150);
+  sr_write(150);
 }
 
 void loop() {
-  while (Serial.available()) {
-    char c = Serial.read();
-    if (c == '\n') {
-      buffer[bufidx] = '\0';
-      Serial.print(parse_run(buffer));
-      Serial.print("\n");
-      bufidx = 0;
-    }
-    else if (c != '\r') {
-      if (bufidx < BUFFER_SIZE - 1) {
-        buffer[bufidx++] = c;
-      } else {
-        bufidx = 0;
-      }
-    }
+  poll_serial();
+  if (q_count) run_move();
+  else {
+    cur_e = 0;                                  // at rest
+    if (motors_on && millis() - last_move_ms > IDLE_OFF_MS) motors(false);
   }
-  if (motors_on && millis() - last_move_ms > IDLE_OFF_MS) motors(false);
 }

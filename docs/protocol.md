@@ -6,7 +6,7 @@ The plotter takes short text commands, one per line. You can drive it from your 
 
 - USB serial at 115200 baud.
 - Each command ends with a newline (`\n`).
-- The plotter replies `OK` when the command has finished, or `ERR` if it did not understand it. Wait for the reply before sending the next command.
+- The plotter replies `OK` to every command it understands, and `ERR` to one it does not. Wait for the reply before sending the next command.
 
 ## Commands
 
@@ -14,6 +14,8 @@ The plotter takes short text commands, one per line. You can drive it from your 
 |---|---|
 | `l<dx>,<dy>` | Move in a straight line by `dx`, `dy` units from where the pen is now |
 | `Z<angle>` | Turn the pen servo to this angle in degrees |
+| `F<speed>` | Top speed for the moves that follow, in mm/s (5 to 120). Uno firmware only |
+| `A<accel>` | Acceleration, in mm/s² (50 to 5000). Uno firmware only |
 
 Numbers are whole numbers. `l` is a lower-case L.
 
@@ -22,6 +24,19 @@ Numbers are whole numbers. `l` is a lower-case L.
 - By default `Z150` lifts the pen and `Z90` lowers it.
 
 Moves are relative: the plotter has no end stops and no fixed home. Whatever position it is in when you start is the origin.
+
+## When the reply comes
+
+The Uno firmware keeps a short queue of moves, so that it can run through a string of short lines without stopping at each one.
+
+- `l` is answered as soon as the move is in the queue, which is usually before the pen gets there. When the queue holds about 10 mm of drawing, the answer waits until there is room.
+- `Z` and `A` wait until every queued move is finished, then act, then answer. The pen never lifts or drops while the machine is moving.
+- `l0,0` moves nothing and is answered only once the machine stands still. Send it when you need to know that a drawing is finished.
+- `F` is answered at once and applies to the moves sent after it.
+
+Because you still wait for each reply before sending the next command, a program written for the simple "one command, one reply" rule keeps working unchanged.
+
+The ESP32 firmware has no queue: it answers each command when it has finished, and answers `ERR` to `F` and `A`.
 
 ## Example
 

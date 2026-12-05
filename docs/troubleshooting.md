@@ -31,7 +31,7 @@ Turn its plug round on the shield (with 12 V off), or flip its `INVERT` setting 
 One Y motor is running backwards. Turn that motor's plug round.
 
 **Motors lose their place on fast moves.**
-Raise the current a little, or lower `MAX_SPEED` and `ACCEL` in the sketch. Also check for a tight spot by sliding the axis by hand with the power off.
+Raise the current a little, or lower the drawing and travel speed in the app (Machine settings). If that is not enough, lower `ACCEL` in the sketch. Also check for a tight spot by sliding the axis by hand with the power off.
 
 **Motors or drivers get very hot.**
 Turn the current down. Add the small heatsinks that come with the drivers.
@@ -51,7 +51,7 @@ Change the pen up angle under Machine settings in the app.
 The pen only rests on the paper under its own weight. Try a pen that writes with little pressure (gel pens and fineliners are good, ballpoints are not), or fit the [pen spring cap](../hardware/README.md#pen-spring-cap).
 
 **There is a blob at the start of each line.**
-The pen is landing hard. Make sure the firmware has `SERVO_RAMP` set (12 by default), and reduce the pen lift.
+The pen is landing hard. Make sure the firmware has `SERVO_RAMP` set (8 by default), and reduce the pen lift.
 
 ## Drawings
 

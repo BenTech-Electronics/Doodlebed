@@ -250,6 +250,11 @@
         <label class="field">Pen down angle<input id="downang" type="number" min="0" max="180" value="90"></label>
       </div>
       <div class="row">
+        <label class="field">Drawing speed (mm/s)<input id="drawspeed" type="number" min="10" max="120" step="5" value="60"></label>
+        <label class="field">Travel speed (mm/s)<input id="travelspeed" type="number" min="10" max="120" step="5" value="80"></label>
+      </div>
+      <p class="hint">Drawing speed is with the pen on the paper; travel speed is the pen moving in the air to the next line. If lines come out wobbly, lower the drawing speed. These need the current Uno firmware; other boards keep their built-in speed.</p>
+      <div class="row">
         <label class="check"><input id="flipx" type="checkbox"> Reverse X (left / right)</label>
         <label class="check"><input id="flipy" type="checkbox"> Reverse Y (bed)</label>
       </div>
@@ -339,7 +344,7 @@ const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // ------------------------------------------------------------------ settings
-const SAVED = ["areaw", "areah", "upang", "downang", "margin", "spacing", "levels", "step", "transport", "host", "paper", "paperdir"];
+const SAVED = ["areaw", "areah", "upang", "downang", "margin", "spacing", "levels", "step", "transport", "host", "paper", "paperdir", "drawspeed", "travelspeed"];
 for (const id of SAVED) {
   const v = localStorage.getItem("doodlebed." + id);
   if (v !== null && $(id)) $(id).value = v;
@@ -377,6 +382,7 @@ function magnetSpots() {
 }
 const MAGNET_MARGIN = 10;                           // mm kept free along the paper edges when magnets hold it
 const penAngles = () => ({ up: Math.round(num("upang", 0, 180, 150)), down: Math.round(num("downang", 0, 180, 90)) });
+const speeds = () => ({ draw: Math.round(num("drawspeed", 10, 120, 60)), travel: Math.round(num("travelspeed", 10, 120, 80)) });
 
 function log(msg, cls) {
   const el = $("log"), line = document.createElement("span");
@@ -687,7 +693,9 @@ function show(job) {
   drawBase();
   if (!job.polys.length) { $("stats").innerHTML = ""; enable(); return; }
   const L = jobLengths(), b = bbox(job.polys), A = area();
-  const secs = L.draw / 40 + L.travel / 55 + job.polys.length * 1.1;
+  // with firmware that takes speeds: a little under the set speed, and two short pen moves per stroke
+  const v = speeds(), secs = link && link.speed === false ? L.draw / 40 + L.travel / 55 + job.polys.length * 1.1
+    : L.draw / (0.85 * v.draw) + L.travel / (0.8 * v.travel) + job.polys.length * 0.65;
   const outside = b.x0 < -A.w / 2 - 1 || b.x1 > A.w / 2 + 1 || b.y0 < -1 || b.y1 > A.h + 1;
   $("stats").innerHTML =
     `<span><b>${job.polys.length}</b> strokes</span><span><b>${(L.draw / 1000).toFixed(2)} m</b> of line</span>` +
@@ -748,7 +756,7 @@ function serialLink() {
     },
     send(cmd) {
       return new Promise((resolve, reject) => {
-        const t = setTimeout(() => { const i = waiters.indexOf(done); if (i >= 0) waiters.splice(i, 1); reject(new Error("no answer from the plotter")); }, 30000);
+        const t = setTimeout(() => { const i = waiters.indexOf(done); if (i >= 0) waiters.splice(i, 1); reject(new Error("no answer from the plotter")); }, 120000);
         const done = line => { clearTimeout(t); resolve(line); };
         waiters.push(done);
         writer.write(new TextEncoder().encode(cmd + "\n")).catch(reject);
@@ -813,7 +821,21 @@ async function send(cmd) {
   const r = await link.send(out);
   if (r !== "OK") { log(`${cmd}  →  ${r || "?"}`, "err"); throw new Error("the plotter answered " + (r || "nothing")); }
   if (m) { ux += Number(m[1]); uy += Number(m[2]); }
+  if (cmd[0] === "Z") {                            // pen down: drawing speed; pen up: travel speed
+    const a = penAngles(), z = Number(cmd.slice(1)), v = speeds();
+    await setSpeed(Math.abs(z - a.down) < Math.abs(z - a.up) ? v.draw : v.travel);
+  }
 }
+// Tell the plotter its top speed for the moves that follow. Firmware that does not know
+// the F command answers ERR; it is then left alone and runs at its built-in speed.
+async function setSpeed(v) {
+  if (!link || link.speed === false || link.f === v) return;
+  link.speed = (await link.send("F" + v)) === "OK";
+  if (link.speed) link.f = v;
+}
+// Wait until the plotter has really stopped. Current Uno firmware answers a move as soon as
+// it is queued, and answers a move of no length only when it stands still.
+const settle = () => link && link.kind === "serial" ? send("l0,0") : null;
 
 $("connect").onclick = async () => {
   const kind = $("transport").value;
@@ -823,8 +845,10 @@ $("connect").onclick = async () => {
     await l.open();
     link = l; ux = uy = 0; showPos();
     await send("l0,0");                             // a zero-length move: checks that the firmware answers
+    await setSpeed(speeds().travel);                // the pen is up after a restart
     setState("Ready", "on");
-    log("Connected.");
+    log(link.speed ? "Connected." : "Connected. This firmware runs at its built-in speed.");
+    if (JOB.polys.length) show(JOB);
   } catch (e) {
     if (link) { setState("Connected, but the plotter did not answer", "bad"); }
     else setState(/No port selected|cancel/i.test(e.message) ? "Not connected" : "Could not connect", /No port selected|cancel/i.test(e.message) ? "" : "bad");
@@ -848,7 +872,7 @@ async function run(name, fn) {
   if (busy) return;
   busy = true; stopFlag = false; pauseFlag = false; enable();
   setState(name + " ...", "busy");
-  try { await fn(); setState(stopFlag ? "Stopped" : "Ready", "on"); }
+  try { await fn(); await settle(); setState(stopFlag ? "Stopped" : "Ready", "on"); }
   catch (e) { log(e.message, "err"); setState(link ? "Error: " + e.message : "Not connected", link ? "bad" : ""); }
   busy = false; plotting = false; $("pause").textContent = "Pause"; showPos(); enable(); drawUI();
 }
@@ -927,6 +951,7 @@ $("plot").onclick = () => run("Plotting", async () => {
     await moveSteps(sx - ux, sy - uy);
     $("runinfo").textContent = "Stopped. The pen is back at the start.";
   } else {
+    await settle();
     $("runinfo").textContent = `Done in ${fmtTime((performance.now() - t0) / 1000)}.`;
   }
 });
@@ -1027,6 +1052,7 @@ $("shuffle").onclick = () => {
 setGen(false);
 $("showtravel").onchange = drawBase;
 $("step").onchange = remember;
+for (const id of ["drawspeed", "travelspeed"]) $(id).onchange = () => { remember(); if (JOB.polys.length) show(JOB); };
 function syncPreset() { const v = $("areaw").value + "," + $("areah").value; $("preset").value = [...$("preset").options].some(o => o.value === v) ? v : ""; }
 $("preset").onchange = () => { if ($("preset").value) { [$("areaw").value, $("areah").value] = $("preset").value.split(","); rebuild(0); } };
 $("areaw").addEventListener("input", syncPreset); $("areah").addEventListener("input", syncPreset);

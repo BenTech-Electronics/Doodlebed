@@ -70,7 +70,13 @@ Details: [hardware/README.md](hardware/README.md#pen-spring-cap).
 
 ### Gentle pen landing
 
-The firmware lowers the pen over about a quarter of a second instead of letting it drop, so the tip should not bounce or leave a dot at the start of each line. The speed is one setting in the sketch, `SERVO_RAMP`. This was added after the last test on the machine: it compiles, but has not been run yet. See [docs/firmware.md](docs/firmware.md).
+The firmware lowers the pen over about a quarter of a second instead of letting it drop, so the tip should not bounce or leave a dot at the start of each line. The speed is one setting in the sketch, `SERVO_RAMP`. See [docs/firmware.md](docs/firmware.md).
+
+### Faster plotting
+
+The Uno firmware reads a few moves ahead. It keeps its speed through curves and gentle bends and only slows down for real corners, instead of stopping at the end of every short line. The pen also travels faster in the air than it draws. Both speeds are set in the app, under Machine settings.
+
+In a simulation of the firmware, the app's spirograph pattern takes 35 seconds instead of 115. It has had a first test drawing on the machine.
 
 ## What works today
 
@@ -79,7 +85,7 @@ This is a young project. Some parts are in daily use and some are designs that s
 | Part | Status |
 |---|---|
 | NEMA 17 machine, standard size | Built and plotting |
-| Arduino Uno + CNC Shield firmware | Tested on the machine. The gentle pen landing was added afterwards: it compiles, but has not been run yet |
+| Arduino Uno + CNC Shield firmware | Tested on the machine. The faster motion and gentle pen landing have had a first test drawing |
 | App over USB (pictures, logos, text, SVG, patterns) | Tested on the machine |
 | Wide parts (beam, X rack, bed) | Designed and checked in CAD, first print in progress |
 | Medium parts (beam, X rack, bed) | Designed and checked in CAD, not printed |

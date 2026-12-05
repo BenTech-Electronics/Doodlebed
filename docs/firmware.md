@@ -47,12 +47,29 @@ These are at the top of the sketch. Change them, then upload again.
 | `Y_PINION_TEETH` | 48 | 48 for the NEMA 17 parts, 40 for the NEMA 14 parts |
 | `MICROSTEPS` | 8 | Must match the drivers. No jumpers: 8 for TMC2208 and TMC2209, 1 for A4988 and DRV8825 |
 | `X_INVERT`, `YA_INVERT`, `YB_INVERT` | true, false, true | Flip one if that motor runs backwards |
-| `MAX_SPEED` | 60 | Top speed in mm/s |
-| `ACCEL` | 1000 | Acceleration in mm/s² |
-| `SERVO_RAMP` | 12 | How gently the pen is lowered. 0 makes it jump, as servos normally do |
+| `MAX_SPEED` | 60 | Top speed in mm/s, until the app sets its own (see below) |
+| `ACCEL` | 1000 | Acceleration in mm/s². Also how hard the machine may pull sideways in a curve |
+| `START_SPEED` | 8 | The speed in mm/s the machine may start or stop at in one go. Lower it if corners look shaky; raise it to take corners faster |
+| `SERVO_RAMP` | 8 | How gently the pen is lowered, in steps of 20 ms. 0 makes it jump, as servos normally do |
+| `SERVO_HOLD` | 4 | Extra time for the pen to arrive, in steps of 20 ms. Raise it if lines start faint or the pen drags at the end of a line |
 | `IDLE_OFF_MS` | 30000 | The motors are released after this long without a move |
 
 If drawings come out the wrong size along Y only, `Y_PINION_TEETH` is wrong. If everything is the wrong size, `MICROSTEPS` is wrong.
+
+### Speed
+
+The app sets two speeds each time it plots: **Drawing speed** (60 mm/s by default) and **Travel speed** (80 mm/s), both under Machine settings in the app. The firmware accepts up to 120 mm/s.
+
+The firmware keeps a short list of the moves that come next, so it knows what is ahead:
+
+- Through a curve or a slight bend it keeps its speed.
+- At a sharp corner it slows to `START_SPEED`, turns, and speeds up again.
+- In a tight curve it slows so that the sideways pull stays under `ACCEL`.
+- Before a pen move it always comes to a stop.
+
+A pen move takes (`SERVO_RAMP` + `SERVO_HOLD`) × 20 ms, about a quarter of a second.
+
+This motion code was checked in a simulation (the pen ends exactly where it should, and the speed changes stay within the settings) and has had a first test drawing on the machine. If the motors lose their place, lower the two speeds in the app first.
 
 ## ESP32-S3
 

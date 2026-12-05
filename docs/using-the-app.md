@@ -78,6 +78,7 @@ Open **Machine settings** at the bottom of the left panel once, when you set the
 
 - **Machine size**: Standard, Medium or Wide. Set this first, or drawings are scaled for the wrong area.
 - **Pen up angle** and **Pen down angle**: servo angles, 150 and 90 by default. Bring them closer together for a smaller pen lift.
+- **Drawing speed** and **Travel speed**: how fast the pen moves on the paper, and in the air between lines. 60 and 80 mm/s by default, up to 120. Lower the drawing speed if lines come out wobbly. These need the current Uno firmware; an ESP32 board keeps its built-in speed.
 - **Reverse X** and **Reverse Y**: tick one if drawings come out mirrored.
 
 ## Test tools
