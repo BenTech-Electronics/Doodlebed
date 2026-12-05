@@ -240,11 +240,72 @@
   // --------------------------------------------------------------------- line
   // Follow the middle of every dark stroke: threshold, thin the dark areas down
   // to one-pixel skeletons (Zhang-Suen), then walk the skeletons into polylines.
+  // A pixel counts as stroke when it is plainly dark, or clearly darker than what is around
+  // it, so thin grey lines are kept. Ends that nearly meet are then joined into one stroke.
   function centreline(im, S) {
-    const w = im.w, h = im.h, d = im.dark;
+    const w = im.w, h = im.h, d = im.dark, W = w + 1;
+    const sat = new Float64Array(W * (h + 1));      // summed-area table, for the mean around a pixel
+    for (let y = 0; y < h; y++) {
+      let row = 0;
+      for (let x = 0; x < w; x++) { row += d[y * w + x]; sat[(y + 1) * W + x + 1] = sat[y * W + x + 1] + row; }
+    }
+    const r = Math.max(6, Math.round(w / 40));
     const b = new Uint8Array(w * h);
-    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) b[y * w + x] = d[y * w + x] > 0.5 ? 1 : 0;
-    return skeleton(b, w, h, S);
+    for (let y = 1; y < h - 1; y++) {
+      const y0 = Math.max(0, y - r), y1 = Math.min(h, y + r + 1);
+      for (let x = 1; x < w - 1; x++) {
+        const v = d[y * w + x];
+        if (v > 0.5) { b[y * w + x] = 1; continue; }
+        if (v < 0.2) continue;
+        const x0 = Math.max(0, x - r), x1 = Math.min(w, x + r + 1);
+        const mean = (sat[y1 * W + x1] - sat[y0 * W + x1] - sat[y1 * W + x0] + sat[y0 * W + x0]) / ((x1 - x0) * (y1 - y0));
+        if (v - mean > 0.14) b[y * w + x] = 1;
+      }
+    }
+    const s = (S.x1 - S.x0) / w;
+    return joinEnds(skeleton(b, w, h, S), Math.max(10, 3 * s));
+  }
+
+  // Join strokes whose ends nearly meet and that carry on in about the same direction, so a
+  // line that was broken, or split where another line crosses it, is drawn in one go.
+  function joinEnds(polys, gap) {
+    const n = polys.length;
+    if (n < 1 || n > 3000) return polys;
+    const ends = [];                                 // end 2i = start of stroke i, 2i+1 = its end
+    for (const p of polys) {
+      const m = p.length - 1, dir = (a, c) => { const l = Math.hypot(a[0] - c[0], a[1] - c[1]) || 1; return [(a[0] - c[0]) / l, (a[1] - c[1]) / l]; };
+      ends.push({ p: p[0], d: dir(p[0], p[1]) }, { p: p[m], d: dir(p[m], p[m - 1]) });
+    }
+    const cand = [];
+    for (let a = 0; a < 2 * n; a++) for (let c = a + 1; c < 2 * n; c++) {
+      const A = ends[a], C = ends[c], dist = Math.hypot(A.p[0] - C.p[0], A.p[1] - C.p[1]);
+      if (dist > gap) continue;
+      const dot = A.d[0] * C.d[0] + A.d[1] * C.d[1];  // -1 = one carries straight on from the other
+      if (dot > -0.4) continue;
+      if ((a >> 1) === (c >> 1) && pathLength(polys[a >> 1]) < 4 * gap) continue;
+      cand.push([dist + gap * (1 + dot), a, c]);
+    }
+    cand.sort((u, v) => u[0] - v[0]);
+    const link = new Int32Array(2 * n).fill(-1);
+    for (const [, a, c] of cand) if (link[a] < 0 && link[c] < 0) { link[a] = c; link[c] = a; }
+    const used = new Uint8Array(n), out = [];
+    function chain(e) {                              // start at end e of a stroke and follow the links
+      const line = [];
+      for (;;) {
+        const i = e >> 1;
+        if (used[i]) { line.push(line[0]); break; }  // came back round: a closed loop
+        used[i] = 1;
+        const q = e & 1 ? polys[i].slice().reverse() : polys[i];
+        for (const pt of q) line.push(pt);
+        const nxt = link[e ^ 1];
+        if (nxt < 0) break;
+        e = nxt;
+      }
+      return line;
+    }
+    for (let e = 0; e < 2 * n; e++) if (!used[e >> 1] && link[e] < 0) out.push(chain(e));
+    for (let i = 0; i < n; i++) if (!used[i]) out.push(chain(2 * i));
+    return out;
   }
 
   // b: Uint8Array mask (1 = stroke), changed in place. Returns polylines in output units.
@@ -252,13 +313,14 @@
     for (let x = 0; x < w; x++) b[x] = b[(h - 1) * w + x] = 0;
     for (let y = 0; y < h; y++) b[y * w] = b[y * w + w - 1] = 0;
     const N = [-w, -w + 1, 1, w + 1, w, w - 1, -1, -w - 1];   // clockwise from north
-    let changed = true;
+    let changed = true, live = [];
+    for (let i = 0; i < w * h; i++) if (b[i]) live.push(i);
     while (changed) {
       changed = false;
+      live = live.filter(i => b[i]);
       for (let pass = 0; pass < 2; pass++) {
         const kill = [];
-        for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
-          const i = y * w + x;
+        for (const i of live) {
           if (!b[i]) continue;
           let n = 0, t = 0;
           for (let k = 0; k < 8; k++) {
@@ -325,7 +387,22 @@
     }
     const minLen = Math.max(6, w / 80);               // drop the little whiskers thinning leaves behind
     return paths.filter(p => p.length >= minLen || (node[p[0]] && node[p[p.length - 1]] && deg(p[0]) > 2 && deg(p[p.length - 1]) > 2 && p.length > 2))
-      .map(p => simplify(p.map(pt), s * 0.8)).filter(p => p.length > 1);
+      .map(p => simplify(smooth(p.map(pt), w > 800 ? 3 : 1), s * (w > 800 ? 0.6 : 0.8))).filter(p => p.length > 1);
+  }
+
+  // Average each point with its k neighbours on both sides, to take the pixel steps out of a
+  // traced line. The two ends stay where they are; a closed loop is smoothed all the way round.
+  function smooth(p, k) {
+    const n = p.length, closed = n > 2 * k + 2 && p[0][0] === p[n - 1][0] && p[0][1] === p[n - 1][1];
+    if (n < 5) return p;
+    const out = new Array(n);
+    for (let i = 0; i < n; i++) {
+      const r = closed ? k : Math.min(k, i, n - 1 - i);
+      let x = 0, y = 0;
+      for (let j = i - r; j <= i + r; j++) { const q = p[closed ? ((j % (n - 1)) + n - 1) % (n - 1) : j]; x += q[0]; y += q[1]; }
+      out[i] = [x / (2 * r + 1), y / (2 * r + 1)];
+    }
+    return out;
   }
 
   // --------------------------------------------------------------------- logo

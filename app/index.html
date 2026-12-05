@@ -10,7 +10,7 @@
 <script src="svg2pl.js"></script>
 <script src="hlr.js"></script>
 <script src="core.js?v=1"></script>
-<script src="img2pl.js?v=6"></script>
+<script src="img2pl.js?v=7"></script>
 <script src="generators.js?v=1"></script>
 <style>
   :root {
@@ -470,7 +470,7 @@ async function build() {
   try {
     if (source === "image") {
       if (!imageEl) return none();
-      const im = img2pl.fromImage(imageEl, { invert: $("invert").checked });
+      const im = img2pl.fromImage(imageEl, { invert: $("invert").checked, maxDim: style === "line" ? 1400 : 480 });
       let p = img2pl.convert(im, { style, spacing: num("spacing", 0.3, 8, 1.5) / MM, levels: num("levels", 1, 6, 3),
                                    fill: $("fillcol").checked, outW: rot ? innerH : innerW, outH: rot ? innerW : innerH });
       if (rot) p = p.map(q => q.map(([x, y]) => [innerW - y, x]));
