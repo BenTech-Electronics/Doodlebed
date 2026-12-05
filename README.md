@@ -14,6 +14,46 @@ A small pen plotter you print yourself. It draws pictures, logos, text, SVG file
 
 ![The Doodlebed app](docs/images/app.png)
 
+## Sizes
+
+| | Standard | Medium | Wide |
+|---|---|---|---|
+| Drawing area | 138 x 74 mm | 204 x 130 mm | 218 x 154 mm |
+| Bed | 159 x 160 mm | 226 x 216 mm | 239 x 240 mm |
+| Paper | Up to a 6 x 4 in postcard | Up to A4 width | Up to A4 width |
+| Largest printed part | 160 mm | 227 mm | 240 mm |
+
+The three sizes share everything except the beam, the X rack and the bed. Medium is the easier of the two larger sizes to print: it leaves more room around the parts on a 256 mm print bed. More in [hardware/README.md](hardware/README.md#sizes).
+
+## Extras
+
+### Paper magnets
+
+![Paper held by four magnets](docs/images/paper-magnets.png)
+
+Every bed has pockets for 5 mm disc magnets, hidden under a smooth top. Glue a magnet into the pocket under each corner of the paper, lay the paper down, and put a second magnet on top of each corner. Nothing sticks up in the drawing area, and the paper stays flat without tape.
+
+- The pockets open underneath, so the top of the bed stays smooth and the bed prints without supports.
+- There are pockets for A7 to A4 paper, upright or sideways, depending on the bed size. You only fill the four you use.
+- In the app, tick **Paper held by magnets**: the preview shows the magnets and the pen stays clear of them.
+
+Details: [hardware/README.md](hardware/README.md#paper-magnets).
+
+### Pen spring cap
+
+![Pen spring cap](docs/images/pen-spring-cap.png)
+
+The pen normally rests on the paper under its own weight, which is too light for some pens. The spring cap is one extra printed part that presses onto the top of the pen carriage. Two thin arms push the pen holder down like leaf springs. Nothing else on the machine changes.
+
+- Three stiffnesses: light, medium and firm, adding roughly 15, 30 and 55 g of pen pressure (calculated, not measured).
+- Print it flat with no supports, PETG preferred, and press it on. Start with medium.
+
+Details: [hardware/README.md](hardware/README.md#pen-spring-cap).
+
+### Gentle pen landing
+
+The firmware lowers the pen over about a quarter of a second instead of letting it drop, so the tip should not bounce or leave a dot at the start of each line. The speed is one setting in the sketch, `SERVO_RAMP`. This was added after the last test on the machine: it compiles, but has not been run yet. See [docs/firmware.md](docs/firmware.md).
+
 ## What works today
 
 This is a young project. Some parts are in daily use and some are designs that still need their first build.
