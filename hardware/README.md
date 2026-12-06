@@ -118,6 +118,24 @@ To take a key out, turn an M3 screw two turns into the hole in its middle and pu
 
 The pieces and keys have been checked in CAD: nothing overlaps, the top face is unbroken apart from the two seam lines, and all 101 teeth on each side are whole and evenly spaced. They have not been printed yet, so the fit of the keys and the level of the seams are untested. `python build_split_bed.py medium` makes the same set for the medium bed.
 
+## Pen holder with a knob
+
+![Pen holder with a knob](../docs/images/pen-holder-knob.png)
+
+The standard pen holder clamps the pen with two M4 screws and a screwdriver. This one replaces it and is tightened by hand with one knob. Nothing else changes: it slides in the same pen carriage, and it fits under the pen spring cap.
+
+Files are in [`stl/pen-holder-knob/`](stl/pen-holder-knob/): `7_pen_holder_knob.stl` and `pen_knob.stl`.
+
+- You also need one M4 x 16 socket-head screw and one M4 nut.
+- The screw turns in the nut, which sits in a six-sided pocket in the holder wall, so the thread is steel on steel. Its tip pushes a thin strip that is printed as part of the holder, and the strip presses the pen into the V groove. The strip spreads the push, so the pen is not dented.
+- Print the holder standing, as it lies in the file, with no supports. Print the knob flat.
+- To put it together: push the screw up through the knob until its head sits in the knob, with a drop of superglue under the head. Pass the screw through the hole in the holder from outside. Inside the holder, bend the strip away from the wall, thread the nut onto the screw behind the strip, and pull the knob to seat the nut in its pocket. A drop of superglue keeps the nut there.
+- To change a pen: loosen the knob about one turn, swap the pen, rest its tip on the paper, and tighten by hand.
+- Pens from 8 to about 13.5 mm thick fit. The standard holder takes pens about 1 mm thicker.
+- Print the holder in PETG if you use pens thinner than 10 mm. The strip bends up to 6 mm for an 8 mm pen, which PLA may not stand for long.
+
+Designed and checked in CAD, not printed yet.
+
 ## Pen spring cap
 
 ![Pen spring cap](../docs/images/pen-spring-cap.png)
@@ -153,5 +171,6 @@ Then, in `cad/`:
 | `python build_wide.py medium` (or `build_wide.py medium 14`) | `stl/medium-nema17/`, `step/doodlebed-medium-nema17.step` |
 | `python build_split_bed.py` (or `build_split_bed.py medium`) | `stl/wide-bed-4-piece/`, `step/doodlebed-wide-bed-4-piece.step` |
 | `python build_spring_cap.py` | `stl/pen-spring-cap/`, `step/pen-spring-cap.step` |
+| `python build_pen_holder.py` | `stl/pen-holder-knob/`, `step/pen-holder-knob.step` |
 
 Each script starts from `cad/base.step`, which holds the frame, racks, pen carriage and bed, and reshapes or replaces the parts it needs. Motor size, tooth counts, clearances, extra width and spring thickness are named values at the top of each script. `magnets.py` adds the magnet pockets to every bed.

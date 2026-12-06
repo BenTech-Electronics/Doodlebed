@@ -44,7 +44,7 @@ Screws:
 | M3 x 6, grub or socket head | 3 | Pinion clamps |
 | M3 nut | 3 | Pinion clamps |
 | M2 x 12 | 1 | Servo to the pen carriage |
-| M4 x 12 | 2 | Pen clamp |
+| M4 x 12 | 2 | Pen clamp. The [pen holder with a knob](../hardware/README.md#pen-holder-with-a-knob) uses one M4 x 16 and one M4 nut instead |
 
 Screw counts come from the design; an assortment box of M2, M3 and M4 screws covers everything.
 

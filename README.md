@@ -68,6 +68,21 @@ The pen normally rests on the paper under its own weight, which is too light for
 
 Details: [hardware/README.md](hardware/README.md#pen-spring-cap).
 
+### Pen holder with a knob
+
+![Pen holder with a knob](docs/images/pen-holder-knob.png)
+
+A replacement pen holder that is tightened by hand with one knob, instead of two screws and a screwdriver. To change a pen you loosen the knob one turn, swap the pen and tighten again.
+
+- The screw turns in a steel nut hidden in the holder wall, so the thread does not wear out the plastic.
+- A thin strip, printed as part of the holder, presses the pen into a V groove without denting it.
+- Pens from 8 to about 13.5 mm thick fit.
+- It needs one M4 x 16 screw and one M4 nut, and fits the same pen carriage.
+
+Designed and checked in CAD, not printed yet.
+
+Details: [hardware/README.md](hardware/README.md#pen-holder-with-a-knob).
+
 ### Gentle pen landing
 
 The firmware lowers the pen over about a quarter of a second instead of letting it drop, so the tip should not bounce or leave a dot at the start of each line. The speed is one setting in the sketch, `SERVO_RAMP`. See [docs/firmware.md](docs/firmware.md).
@@ -93,6 +108,7 @@ This is a young project. Some parts are in daily use and some are designs that s
 | Wide bed in four pieces | Designed and checked in CAD, not printed |
 | NEMA 14 parts | Designed and checked in CAD, not built |
 | Pen spring cap | Designed and checked in CAD, not printed |
+| Pen holder with a knob | Designed and checked in CAD, not printed |
 | ESP32 firmware (WiFi, Bluetooth, stored jobs) | Written, not yet compiled or run |
 | ESP32 controller boards (three designs) | Pass the design-rule check, not yet built |
 | App over Bluetooth and WiFi | Needs the ESP32 firmware, so untested |
