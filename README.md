@@ -22,7 +22,7 @@ There are three sizes. They share every part except the beam, the X rack and the
 |:---:|:---:|:---:|
 | ![Standard size](docs/images/size-standard.png) | ![Medium size](docs/images/size-medium.png) | ![Wide size](docs/images/size-wide.png) |
 | Draws 138 x 74 mm | Draws 204 x 130 mm | Draws 218 x 154 mm |
-| Bed 159.6 x 160 mm | Bed 226.6 x 216 mm | Bed 239.6 x 240 mm |
+| Bed 160 x 160 mm | Bed 227 x 216 mm | Bed 240 x 240 mm |
 | Paper up to a 6 x 4 in postcard | Paper up to A4 width | Paper up to A4 width |
 | Largest part 160 mm | Largest part 227 mm | Largest part 240 mm |
 | Built and plotting | Not printed yet | First print in progress |

@@ -42,7 +42,7 @@ The files are saved in the position the parts have in the machine. Lay each one 
 |---|---|---|---|
 | Drawing area | 138 x 74 mm | 204 x 130 mm | 218 x 154 mm |
 | Beam and X rack | 160 mm | 227 and 226 mm | 240 mm |
-| Bed | 159.6 x 160 mm | 226.6 x 216 mm | 239.6 x 240 mm |
+| Bed | 160 x 160 mm | 227 x 216 mm | 240 x 240 mm |
 | Clear width between the Y gears | 143 mm | 210 mm | 223 mm |
 
 Medium is as narrow as it can be with A4 paper (210 mm wide) still lying clear of the Y gears. It is easier to print than wide, because it leaves more room around the part on a 256 mm print bed.
@@ -55,7 +55,7 @@ The NEMA 17 and NEMA 14 sets are not interchangeable: changing motor size means 
 
 The Y pinions are larger than the X pinion (48 or 40 teeth against 20) so that the Y motors clear the table. Y therefore moves further per motor turn than X; the firmware allows for it through `Y_PINION_TEETH`.
 
-Every bed is 0.4 mm narrower than the space between the side plates, 0.2 mm on each side, so it slides freely but cannot shift sideways while drawing. If a printed bed binds, sand its two long edges lightly, or raise `SIDE_GAP` in `cad/magnets.py` and rebuild.
+Every bed is drawn exactly as wide as the space between the side plates. A printed bed comes out a little narrower than drawn, and that is enough for it to slide freely without shifting sideways while drawing. If a printed bed binds, sand its two long edges lightly, or raise `SIDE_GAP` in `cad/magnets.py` and rebuild.
 
 ## Paper magnets
 
@@ -71,7 +71,7 @@ Every bed has pockets for 6 mm disc magnets, hidden under a smooth top. A magnet
 | Medium | 14 | A6 and A5, upright or sideways; A4 upright |
 | Wide | 16 | A6 and A5, upright or sideways; A4 upright |
 
-- The pockets are 6.2 mm wide and open underneath, with 0.6 mm of plate left above them. Magnets 1 to 3 mm thick fit. They print without supports.
+- The pockets are 6.5 mm wide and open underneath, with 0.6 mm of plate left above them. Magnets 1 to 3 mm thick fit. They print without supports.
 - Fill only the pockets for the paper you use: four for each size. Glue each magnet in from below, pushed up against the top, and all the same way up. The bed slides on the table, so a loose magnet would drag.
 - The paper lies centred, with its top edge 74 mm from the back edge of the bed. The back edge is the one behind the beam, away from the pen. The pockets are 6 mm in from the corners of the paper, so the top magnets find their own places.
 - Set the pen on the top edge of the paper, in the middle, and press **Set zero here**, as usual.
@@ -86,7 +86,7 @@ The pocket positions are worked out in `cad/magnets.py` from the list of paper s
 
 ![The wide bed in four pieces, seen from underneath](../docs/images/bed-4-piece.png)
 
-The wide bed is 239.6 x 240 mm, which fills a 256 mm print bed. [`stl/wide-bed-4-piece/`](stl/wide-bed-4-piece/) holds the same bed cut into four pieces of about 126 x 127 mm, with the magnet pockets in the same places. The pieces lock together without glue.
+The wide bed is 240 x 240 mm, which fills a 256 mm print bed. [`stl/wide-bed-4-piece/`](stl/wide-bed-4-piece/) holds the same bed cut into four pieces of about 126 x 127 mm, with the magnet pockets in the same places. The pieces lock together without glue.
 
 | File | Print |
 |---|---|

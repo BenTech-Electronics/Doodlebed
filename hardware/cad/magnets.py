@@ -23,7 +23,7 @@ import math
 
 import cadquery as cq
 
-POCKET_D = 6.2       # for 6 mm magnets, 1 to 3 mm thick
+POCKET_D = 6.5       # for 6 mm magnets, 1 to 3 mm thick (6.2 printed too tight)
 SKIN = 0.6           # plate left above a pocket
 PLATE = 4.0          # thickness of the bed plate
 START = 74.0         # back edge of the bed to the top edge of the paper
@@ -34,8 +34,10 @@ FRONT = 5.5          # front edge of the bed to the centre of the front row
 
 # The base model leaves 0.5 mm between each edge of the bed and the side plate next to it,
 # which lets the bed shift 1 mm sideways while drawing. The bed is made wider to leave SIDE_GAP.
+# A printed bed comes out a little narrow (a medium bed printed with 0.2 here still had visible
+# play), so the model leaves no gap and the shrinkage of the print gives the running clearance.
 BASE_GAP = 0.5
-SIDE_GAP = 0.2       # raise this if the bed binds between the side plates
+SIDE_GAP = 0.0       # raise this if the bed binds between the side plates
 
 PAPERS = {           # width x length in mm, as the paper lies on the bed
     "standard": [(74, 105), (105, 74), (105, 148), (148, 105)],                  # A7 and A6

@@ -12,7 +12,7 @@ This guide covers the printed parts, the hardware to buy, and how the machine go
 | Paper | Up to a 6 x 4 in postcard | Up to A4 width; draws 130 mm down the page | Up to A4 width; draws 154 mm down the page |
 | Largest printed part | 160 mm | 227 mm | 240 mm (needs a 256 mm print bed) |
 
-Medium is the easier of the two larger versions to print: its bed is 226.6 x 216 mm, against 239.6 x 240 mm for wide.
+Medium is the easier of the two larger versions to print: its bed is 227 x 216 mm, against 240 x 240 mm for wide.
 
 All versions take NEMA 17 or NEMA 14 motors. Use whichever you have: the printed motor parts differ, everything else is the same.
 
