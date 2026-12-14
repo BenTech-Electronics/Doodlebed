@@ -10,7 +10,7 @@
 <script src="svg2pl.js"></script>
 <script src="hlr.js"></script>
 <script src="core.js?v=1"></script>
-<script src="img2pl.js?v=7"></script>
+<script src="img2pl.js?v=8"></script>
 <script src="generators.js?v=1"></script>
 <style>
   :root {
@@ -246,7 +246,7 @@
         <label class="field">Area height (mm)<input id="areah" type="number" min="20" max="400" step="1" value="74"></label>
       </div>
       <div class="row">
-        <label class="field">Pen up angle<input id="upang" type="number" min="0" max="180" value="150"></label>
+        <label class="field">Pen up angle<input id="upang" type="number" min="0" max="180" value="110"></label>
         <label class="field">Pen down angle<input id="downang" type="number" min="0" max="180" value="90"></label>
       </div>
       <div class="row">
@@ -381,7 +381,7 @@ function magnetSpots() {
   return [[-x, top], [x, top], [-x, low], [x, low]];
 }
 const MAGNET_MARGIN = 10;                           // mm kept free along the paper edges when magnets hold it
-const penAngles = () => ({ up: Math.round(num("upang", 0, 180, 150)), down: Math.round(num("downang", 0, 180, 90)) });
+const penAngles = () => ({ up: Math.round(num("upang", 0, 180, 110)), down: Math.round(num("downang", 0, 180, 90)) });
 const speeds = () => ({ draw: Math.round(num("drawspeed", 10, 120, 60)), travel: Math.round(num("travelspeed", 10, 120, 80)) });
 
 function log(msg, cls) {
@@ -687,6 +687,12 @@ function jobLengths() {
   travel += Math.hypot(x, y);
   return { draw: draw * MM, travel: travel * MM };
 }
+// seconds for one pen lift and drop with the current firmware, plus stopping and starting around them
+function penTime() {
+  const a = penAngles(), deg = Math.abs(a.up - a.down);
+  return (Math.ceil(deg * 2.7 / 20) + 3 + Math.ceil((deg * 2.5 + 20) / 20)) * 0.02 + 0.17;
+}
+const lifts = job => job.cmds.length ? Math.max(1, job.cmds.filter(c => c[0] === "Z").length / 2) : job.polys.length;
 function show(job) {
   JOB = job;
   $("empty").style.display = job.polys.length ? "none" : "grid";
@@ -695,7 +701,7 @@ function show(job) {
   const L = jobLengths(), b = bbox(job.polys), A = area();
   // with firmware that takes speeds: a little under the set speed, and two short pen moves per stroke
   const v = speeds(), secs = link && link.speed === false ? L.draw / 40 + L.travel / 55 + job.polys.length * 1.1
-    : L.draw / (0.85 * v.draw) + L.travel / (0.8 * v.travel) + job.polys.length * 0.65;
+    : L.draw / (0.85 * v.draw) + L.travel / (0.8 * v.travel) + lifts(job) * penTime();
   const outside = b.x0 < -A.w / 2 - 1 || b.x1 > A.w / 2 + 1 || b.y0 < -1 || b.y1 > A.h + 1;
   $("stats").innerHTML =
     `<span><b>${job.polys.length}</b> strokes</span><span><b>${(L.draw / 1000).toFixed(2)} m</b> of line</span>` +

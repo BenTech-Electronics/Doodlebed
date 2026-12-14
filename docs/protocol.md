@@ -21,7 +21,7 @@ Numbers are whole numbers. `l` is a lower-case L.
 
 - One unit is 0.092 mm, so about 10.9 units make 1 mm. (It is 1/512 of a turn of the 20-tooth X pinion.)
 - X is positive to the right. Y is positive down the page.
-- By default `Z150` lifts the pen and `Z90` lowers it.
+- `Z90` lowers the pen and a larger angle lifts it: the app uses `Z110` by default, and `Z150` gives a big lift.
 
 Moves are relative: the plotter has no end stops and no fixed home. Whatever position it is in when you start is the origin.
 

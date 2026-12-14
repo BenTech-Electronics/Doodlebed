@@ -85,7 +85,7 @@ Details: [hardware/README.md](hardware/README.md#pen-holder-with-a-knob).
 
 ### Gentle pen landing
 
-The firmware lowers the pen over about a quarter of a second instead of letting it drop, so the tip should not bounce or leave a dot at the start of each line. The speed is one setting in the sketch, `SERVO_RAMP`. See [docs/firmware.md](docs/firmware.md).
+The firmware glides the pen down instead of letting it drop, so the tip should not bounce or leave a dot at the start of each line. Lifting is quick, and both take only as long as the swing needs: with the default 20 degree lift, about a fifth of a second for a lift and a drop together. The speeds are settings in the sketch. See [docs/firmware.md](docs/firmware.md).
 
 ### Faster plotting
 

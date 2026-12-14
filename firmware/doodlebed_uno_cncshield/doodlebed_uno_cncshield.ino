@@ -212,20 +212,31 @@ void run_move(){
 }
 
 // -------------------------------------------------------------- pen servo
-// Soft pen landing: the servo glides to the new angle over SERVO_RAMP pulses (20 ms each)
-// instead of jumping there, so the pen is set down on the paper rather than dropped. It then
-// gets SERVO_HOLD more pulses while it arrives. A pen move takes (RAMP + HOLD) * 20 ms = 0.24 s.
-// If the pen does not lift or drop all the way, raise SERVO_HOLD. SERVO_RAMP 0 = jump.
-const int SERVO_RAMP = 8;
-const int SERVO_HOLD = 4;
+// A pen move takes as long as the swing needs, so a small pen lift is a quick one.
+//  - Lowering is gentle: the servo glides to the new angle at DOWN_MS_PER_DEG, so the pen is
+//    set down on the paper rather than dropped, then gets DOWN_SETTLE_MS to come to rest.
+//  - Lifting is quick: the servo jumps to the new angle and gets UP_MS_PER_DEG to arrive.
+// With a swing of 20 degrees that is about 0.12 s down and 0.08 s up; with 60 degrees, 0.22 and 0.18.
+// If lines start faint, raise DOWN_SETTLE_MS. If the pen drags as it leaves a line, raise UP_MS_PER_DEG.
+const bool PEN_UP_IS_HIGHER = true;            // true: the larger angle is pen up (app default: up 110, down 90)
+const float DOWN_MS_PER_DEG = 2.7;             // 0 = jump down too, as servos normally do
+const int   DOWN_SETTLE_MS  = 60;
+const float UP_MS_PER_DEG   = 2.5;
+const int   UP_SETTLE_MS    = 20;
 int sr_last_us = 0;                            // where the servo is now; 0 = not known yet
 
 void sr_write(int ang){
   long to = map(ang, 0, 180, SERVO_MIN_US, SERVO_MAX_US);
   long from = sr_last_us ? sr_last_us : to;
-  int pulses = sr_last_us ? SERVO_RAMP + SERVO_HOLD : 25;      // the first move may be a long one
+  float deg = labs(to - from) * 180.0 / (SERVO_MAX_US - SERVO_MIN_US);
+  bool lifting = (to > from) == PEN_UP_IS_HIGHER;
+  int ramp = lifting ? 0 : (int)ceil(deg * DOWN_MS_PER_DEG / 20.0);          // pulses spent gliding
+  int pulses = lifting ? (int)ceil((deg * UP_MS_PER_DEG + UP_SETTLE_MS) / 20.0)
+                       : ramp + (int)ceil(DOWN_SETTLE_MS / 20.0);
+  if (!sr_last_us) pulses = 25;                // the first move may be a long one
+  if (pulses < 2) pulses = 2;
   for (int i = 0; i < pulses; i++){
-    unsigned int n = i < SERVO_RAMP ? from + (to - from) * (i + 1) / SERVO_RAMP : to;
+    unsigned int n = i < ramp ? from + (to - from) * (i + 1) / ramp : to;
     for (int p : SERVO_PINS) digitalWrite(p, HIGH);
     delayMicroseconds(n);
     for (int p : SERVO_PINS) digitalWrite(p, LOW);

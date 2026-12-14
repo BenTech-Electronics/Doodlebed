@@ -50,8 +50,11 @@ These are at the top of the sketch. Change them, then upload again.
 | `MAX_SPEED` | 60 | Top speed in mm/s, until the app sets its own (see below) |
 | `ACCEL` | 1000 | Acceleration in mm/s². Also how hard the machine may pull sideways in a curve |
 | `START_SPEED` | 8 | The speed in mm/s the machine may start or stop at in one go. Lower it if corners look shaky; raise it to take corners faster |
-| `SERVO_RAMP` | 8 | How gently the pen is lowered, in steps of 20 ms. 0 makes it jump, as servos normally do |
-| `SERVO_HOLD` | 4 | Extra time for the pen to arrive, in steps of 20 ms. Raise it if lines start faint or the pen drags at the end of a line |
+| `DOWN_MS_PER_DEG` | 2.7 | How gently the pen is lowered: milliseconds per degree of swing. 0 makes it jump, as servos normally do |
+| `DOWN_SETTLE_MS` | 60 | Time for the pen to come to rest after lowering. Raise it if lines start faint |
+| `UP_MS_PER_DEG` | 2.5 | Time allowed for lifting, per degree of swing. Raise it if the pen drags as it leaves a line |
+| `UP_SETTLE_MS` | 20 | Extra time after lifting |
+| `PEN_UP_IS_HIGHER` | true | True when the pen up angle is the larger one, as in the app's defaults. Set it to false if yours is the other way round |
 | `IDLE_OFF_MS` | 30000 | The motors are released after this long without a move |
 
 If drawings come out the wrong size along Y only, `Y_PINION_TEETH` is wrong. If everything is the wrong size, `MICROSTEPS` is wrong.
@@ -67,7 +70,7 @@ The firmware keeps a short list of the moves that come next, so it knows what is
 - In a tight curve it slows so that the sideways pull stays under `ACCEL`.
 - Before a pen move it always comes to a stop.
 
-A pen move takes (`SERVO_RAMP` + `SERVO_HOLD`) × 20 ms, about a quarter of a second.
+A pen move takes as long as its swing needs. The pen is lowered gently and lifted quickly. With the app's default swing of 20 degrees (up 110, down 90), lowering takes about 0.12 s and lifting 0.08 s; with a swing of 60 degrees, 0.24 s and 0.18 s. A small pen lift is therefore also a fast one.
 
 This motion code was checked in a simulation (the pen ends exactly where it should, and the speed changes stay within the settings) and has had a first test drawing on the machine. If the motors lose their place, lower the two speeds in the app first.
 

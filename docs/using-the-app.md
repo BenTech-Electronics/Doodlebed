@@ -77,7 +77,7 @@ Keep the browser tab open while plotting over USB or Bluetooth: the app sends th
 Open **Machine settings** at the bottom of the left panel once, when you set the machine up. The settings are remembered in the browser.
 
 - **Machine size**: Standard, Medium or Wide. Set this first, or drawings are scaled for the wrong area.
-- **Pen up angle** and **Pen down angle**: servo angles, 150 and 90 by default. Bring them closer together for a smaller pen lift.
+- **Pen up angle** and **Pen down angle**: servo angles, 110 and 90 by default. The closer together they are, the smaller the pen lift and the faster the drawing, because each lift takes less time. If the pen drags across the paper between lines, raise the pen up angle. The app also keeps the pen down when the next line starts within half a millimetre of the last one.
 - **Drawing speed** and **Travel speed**: how fast the pen moves on the paper, and in the air between lines. 60 and 80 mm/s by default, up to 120. Lower the drawing speed if lines come out wobbly. These need the current Uno firmware; an ESP32 board keeps its built-in speed.
 - **Reverse X** and **Reverse Y**: tick one if drawings come out mirrored.
 

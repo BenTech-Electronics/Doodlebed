@@ -51,7 +51,7 @@ Change the pen up angle under Machine settings in the app.
 The pen only rests on the paper under its own weight. Try a pen that writes with little pressure (gel pens and fineliners are good, ballpoints are not), or fit the [pen spring cap](../hardware/README.md#pen-spring-cap).
 
 **There is a blob at the start of each line.**
-The pen is landing hard. Make sure the firmware has `SERVO_RAMP` set (8 by default), and reduce the pen lift.
+The pen is landing hard. Reduce the pen lift in the app, or raise `DOWN_MS_PER_DEG` in the sketch (2.7 by default).
 
 ## Drawings
 

@@ -680,6 +680,7 @@
     opts = opts || {};
     const up = "Z" + (opts.up == null ? 150 : opts.up), down = "Z" + (opts.down == null ? 90 : opts.down);
     const maxMove = opts.maxMove || 1000;
+    const join = opts.join == null ? 5 : opts.join;          // a gap this small (0.5 mm) is drawn across, not lifted over
     const out = [up];
     let lx = 0, ly = 0;
     function move(x, y) {
@@ -693,13 +694,16 @@
       }
       if (dx || dy) out.push("l" + dx + "," + dy);
     }
+    let penDown = false;
     for (const p of polys) {
       if (p.length < 2) continue;
-      move(Math.round(p[0][0]), Math.round(p[0][1]));
-      out.push(down);
+      const x = Math.round(p[0][0]), y = Math.round(p[0][1]);
+      if (penDown && Math.hypot(x - lx, y - ly) > join) { out.push(up); penDown = false; }
+      move(x, y);
+      if (!penDown) { out.push(down); penDown = true; }
       for (let j = 1; j < p.length; j++) move(Math.round(p[j][0]), Math.round(p[j][1]));
-      out.push(up);
     }
+    if (penDown) out.push(up);
     move(0, 0);
     return out.join("\n");
   }
