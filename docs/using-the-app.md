@@ -35,7 +35,7 @@ Press **Trace frame** to watch the pen travel round the outline of the drawing w
 
 ## Choose what to draw
 
-**Picture.** Drop in a photo or drawing and pick a style:
+**Picture.** Drop in a photo or drawing, or paste one from the clipboard (Ctrl+V, or Cmd+V on a Mac), and pick a style:
 
 | Style | Good for |
 |---|---|
