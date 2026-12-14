@@ -85,7 +85,7 @@ Details: [hardware/README.md](hardware/README.md#pen-holder-with-a-knob).
 
 ### Gentle pen landing
 
-The firmware glides the pen down instead of letting it drop, so the tip should not bounce or leave a dot at the start of each line. Lifting is quick, and both take only as long as the swing needs: with the default 20 degree lift, about a fifth of a second for a lift and a drop together. The speeds are settings in the sketch. See [docs/firmware.md](docs/firmware.md).
+The firmware glides the pen down instead of letting it drop, so the tip should not bounce or leave a dot at the start of each line. Lifting is quick, and both take only as long as the swing needs: with the default 20 degree lift, about a quarter of a second for a lift and a drop together. The speeds are settings in the sketch. See [docs/firmware.md](docs/firmware.md).
 
 ### Faster plotting
 
@@ -136,7 +136,7 @@ Open `http://localhost:8000` in Chrome or Edge, press **Connect**, pick the plot
 
 ## What the app does
 
-- **Picture**: turns a photo or drawing into pen strokes in six styles: Line, Logo, Outline, Hatch, Squiggle and Fill.
+- **Picture**: turns a photo or drawing into pen strokes in seven styles: Line, Sketch, Logo, Outline, Hatch, Squiggle and Fill.
 - **SVG**, **Text** and **File**: plot vector files, single-stroke text, or ready-made command files.
 - **Make**: built-in generators for a spirograph, a harmonograph, a maze, a tile pattern and a QR code.
 - **Live preview**: drag the drawing to move it, drag a corner to resize, drag the round handle to turn it.

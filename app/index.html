@@ -10,7 +10,7 @@
 <script src="svg2pl.js"></script>
 <script src="hlr.js"></script>
 <script src="core.js?v=1"></script>
-<script src="img2pl.js?v=8"></script>
+<script src="img2pl.js?v=9"></script>
 <script src="generators.js?v=1"></script>
 <style>
   :root {
@@ -139,6 +139,7 @@
       <h2>Drawing style</h2>
       <div class="styles" id="styles">
         <button data-style="line" class="on"><b>Line</b><span>line drawings, as they are</span></button>
+        <button data-style="sketch"><b>Sketch</b><span>pencil drawings, lines and shading</span></button>
         <button data-style="logo"><b>Logo</b><span>colour logos and clip-art</span></button>
         <button data-style="outline"><b>Outline</b><span>edges of shapes</span></button>
         <button data-style="hatch"><b>Hatch</b><span>photos, shaded</span></button>
@@ -470,7 +471,7 @@ async function build() {
   try {
     if (source === "image") {
       if (!imageEl) return none();
-      const im = img2pl.fromImage(imageEl, { invert: $("invert").checked, maxDim: style === "line" ? 1400 : 480 });
+      const im = img2pl.fromImage(imageEl, { invert: $("invert").checked, maxDim: style === "line" || style === "sketch" ? 1400 : 480 });
       let p = img2pl.convert(im, { style, spacing: num("spacing", 0.3, 8, 1.5) / MM, levels: num("levels", 1, 6, 3),
                                    fill: $("fillcol").checked, outW: rot ? innerH : innerW, outH: rot ? innerW : innerH });
       if (rot) p = p.map(q => q.map(([x, y]) => [innerW - y, x]));
@@ -690,7 +691,7 @@ function jobLengths() {
 // seconds for one pen lift and drop with the current firmware, plus stopping and starting around them
 function penTime() {
   const a = penAngles(), deg = Math.abs(a.up - a.down);
-  return (Math.ceil(deg * 2.7 / 20) + 3 + Math.ceil((deg * 2.5 + 20) / 20)) * 0.02 + 0.17;
+  return (Math.ceil(deg * 2.7 / 20) * 20 + 60 + deg * 3 + 60) / 1000 + 0.17;
 }
 const lifts = job => job.cmds.length ? Math.max(1, job.cmds.filter(c => c[0] === "Z").length / 2) : job.polys.length;
 function show(job) {

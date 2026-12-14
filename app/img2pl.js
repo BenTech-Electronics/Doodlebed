@@ -6,6 +6,7 @@
 //   outline   contour lines at one or more brightness levels (logos, line art)
 //   fill      outline plus dense hatching of everything dark (solid shapes)
 //   line      one stroke along the middle of every drawn line (line drawings, as they are)
+//   sketch    the lines as in `line`, plus hatching where the drawing is shaded (pencil drawings)
 //   logo      colour-aware: the borders between flat colour areas, plus the middle of thin
 //             strokes such as small lettering (logos, clip-art, flat illustrations)
 //
@@ -240,30 +241,144 @@
   // --------------------------------------------------------------------- line
   // Follow the middle of every dark stroke: threshold, thin the dark areas down
   // to one-pixel skeletons (Zhang-Suen), then walk the skeletons into polylines.
-  // A pixel counts as stroke when it is plainly dark, or clearly darker than what is around
-  // it, so thin grey lines are kept. Ends that nearly meet are then joined into one stroke.
+  // Ends that nearly meet are then joined into one stroke.
+  // A shaded drawing (pencil shading, grey areas) is told from clean line art by how much tone
+  // it has once every dark feature narrower than about 3 % of the picture is wiped out. In a
+  // shaded drawing a stroke is anything narrow that is darker than the area it lies in, plus the
+  // places where two tones meet; the areas themselves are not traced down their middle.
   function centreline(im, S) {
-    const w = im.w, h = im.h, d = im.dark, W = w + 1;
-    const sat = new Float64Array(W * (h + 1));      // summed-area table, for the mean around a pixel
-    for (let y = 0; y < h; y++) {
-      let row = 0;
-      for (let x = 0; x < w; x++) { row += d[y * w + x]; sat[(y + 1) * W + x + 1] = sat[y * W + x + 1] + row; }
+    const w = im.w, h = im.h, n = w * h, d = im.dark;
+    const g = blur(d, w, h, 1);
+    const t = Math.max(3, Math.round(Math.max(w, h) * 0.015));
+    const area = extreme(extreme(g, w, h, t, false), w, h, t, true);     // the picture without its thin lines
+    const q = w > 800 ? 3 : 2, step = new Uint8Array(n);                 // where two tones meet
+    let steps = 0;
+    for (let y = q; y < h - q; y++) for (let x = q; x < w - q; x++) {
+      const i = y * w + x;
+      if (area[i] < 0.9 && Math.max(Math.abs(area[i + q] - area[i - q]), Math.abs(area[i + q * w] - area[i - q * w])) > 0.2) { step[i] = 1; steps++; }
     }
-    const r = Math.max(6, Math.round(w / 40));
-    const b = new Uint8Array(w * h);
-    for (let y = 1; y < h - 1; y++) {
-      const y0 = Math.max(0, y - r), y1 = Math.min(h, y + r + 1);
-      for (let x = 1; x < w - 1; x++) {
-        const v = d[y * w + x];
-        if (v > 0.5) { b[y * w + x] = 1; continue; }
-        if (v < 0.2) continue;
-        const x0 = Math.max(0, x - r), x1 = Math.min(w, x + r + 1);
-        const mean = (sat[y1 * W + x1] - sat[y0 * W + x1] - sat[y1 * W + x0] + sat[y0 * W + x0]) / ((x1 - x0) * (y1 - y0));
-        if (v - mean > 0.14) b[y * w + x] = 1;
+    const shaded = steps > n * 0.004;                                    // a shaded drawing, not clean line art
+    const b = new Uint8Array(n);
+    if (shaded) {
+      for (let i = 0; i < n; i++) if (g[i] > 0.2 && g[i] - area[i] > 0.05 + 0.08 * (1 - area[i])) b[i] = 1;
+      const wide = extreme(step, w, h, w > 800 ? 2 : 1, true);           // tone steps too, widened a little so that a
+      for (let i = 0; i < n; i++) if (wide[i]) b[i] = 1;                 // step and the pencil line beside it are one stroke
+    } else {
+      // clean line art: plainly dark, or clearly darker than what is around it (thin grey lines)
+      const W = w + 1, sat = new Float64Array(W * (h + 1));              // summed-area table, for the mean around a pixel
+      for (let y = 0; y < h; y++) {
+        let row = 0;
+        for (let x = 0; x < w; x++) { row += d[y * w + x]; sat[(y + 1) * W + x + 1] = sat[y * W + x + 1] + row; }
+      }
+      const r = Math.max(6, Math.round(w / 40));
+      for (let y = 1; y < h - 1; y++) {
+        const y0 = Math.max(0, y - r), y1 = Math.min(h, y + r + 1);
+        for (let x = 1; x < w - 1; x++) {
+          const i = y * w + x, v = d[i];
+          if (v < 0.2) continue;
+          if (v > 0.5) { b[i] = 1; continue; }
+          const x0 = Math.max(0, x - r), x1 = Math.min(w, x + r + 1);
+          const mean = (sat[y1 * W + x1] - sat[y0 * W + x1] - sat[y1 * W + x0] + sat[y0 * W + x0]) / ((x1 - x0) * (y1 - y0));
+          if (v - mean > 0.14) b[i] = 1;
+        }
       }
     }
-    const s = (S.x1 - S.x0) / w;
-    return joinEnds(skeleton(b, w, h, S), Math.max(10, 3 * s));
+    const e = w > 800 ? 3 : 2;                                           // edge of a dark area against paper
+    if (shaded) for (let y = e; y < h - e; y++) for (let x = e; x < w - e; x++) {
+      const i = y * w + x;
+      if (b[i] || area[i] <= 0.5 || g[i] < 0.5) continue;
+      if (g[i - e] < 0.2 || g[i + e] < 0.2 || g[i - e * w] < 0.2 || g[i + e * w] < 0.2) b[i] = 1;
+    }
+    const s = (S.x1 - S.x0) / w, gap = Math.max(10, 3 * s);
+    if (!shaded) return joinEnds(skeleton(b, w, h, S), gap);
+    const least = Math.max(12, (S.x1 - S.x0) * 0.015);                   // pencil grain leaves whiskers and specks: drop them
+    return joinEnds(skeleton(b, w, h, S, Math.max(6, Math.round(Math.max(w, h) * 0.016))), gap).filter(p => pathLength(p) >= least);
+  }
+
+  // Box blur of radius r (two passes, so close to a soft blur).
+  function blur(src, w, h, r) {
+    let a = src, o;
+    for (let pass = 0; pass < 2; pass++) {
+      o = new Float32Array(w * h);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        let sum = 0, c = 0;
+        for (let k = -r; k <= r; k++) { const xx = x + k; if (xx >= 0 && xx < w) { sum += a[y * w + xx]; c++; } }
+        o[y * w + x] = sum / c;
+      }
+      a = o; o = new Float32Array(w * h);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        let sum = 0, c = 0;
+        for (let k = -r; k <= r; k++) { const yy = y + k; if (yy >= 0 && yy < h) { sum += a[yy * w + x]; c++; } }
+        o[y * w + x] = sum / c;
+      }
+      a = o;
+    }
+    return a;
+  }
+
+  // Smallest (or largest) value within r pixels, in a square. Smallest then largest wipes out
+  // dark features narrower than 2r and leaves broad areas as they were.
+  function extreme(src, w, h, r, largest) {
+    const pick = largest ? Math.max : Math.min;
+    const a = new Float32Array(w * h), o = new Float32Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      let v = src[y * w + x];
+      for (let xx = Math.max(0, x - r), x1 = Math.min(w - 1, x + r); xx <= x1; xx++) v = pick(v, src[y * w + xx]);
+      a[y * w + x] = v;
+    }
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      let v = a[y * w + x];
+      for (let yy = Math.max(0, y - r), y1 = Math.min(h - 1, y + r); yy <= y1; yy++) v = pick(v, a[yy * w + x]);
+      o[y * w + x] = v;
+    }
+    return o;
+  }
+
+  // ------------------------------------------------------------------- sketch
+  // A pencil drawing: its lines as in `line`, and its shading re-drawn as hatching. The shading
+  // is the picture without its lines, with the tone of the paper taken out so that a grey or
+  // unevenly lit sheet stays blank.
+  function shading(im) {
+    const k = Math.max(1, Math.ceil(Math.max(im.w, im.h) / 420));
+    const w = Math.floor(im.w / k), h = Math.floor(im.h / k);
+    let d = new Float32Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      let sum = 0;
+      for (let v = 0; v < k; v++) for (let u = 0; u < k; u++) sum += im.dark[(y * k + v) * im.w + x * k + u];
+      d[y * w + x] = sum / (k * k);
+    }
+    const t = Math.max(2, Math.round(Math.max(w, h) * 0.012));
+    d = extreme(extreme(d, w, h, t, false), w, h, t, true);              // lines out
+    const R = Math.round(Math.max(w, h) * 0.2);                          // paper: what is left without anything narrower than 40 %
+    const paper = blur(extreme(extreme(extreme(d, w, h, R, false), w, h, R + 4, true), w, h, 4, false), w, h, 4);
+    for (let i = 0; i < w * h; i++) d[i] = Math.max(0, (d[i] - paper[i]) / Math.max(0.3, 1 - paper[i]));
+    let top = 0;
+    const hist = new Uint32Array(256);
+    for (let i = 0; i < w * h; i++) hist[Math.min(255, (d[i] * 255) | 0)]++;
+    for (let acc = 0, v = 255; v > 0; v--) { acc += hist[v]; if (acc > w * h * 0.01) { top = v / 255; break; } }
+    if (top > 0.15) for (let i = 0; i < w * h; i++) d[i] = Math.min(1, d[i] / top);
+    // faint tone that reaches the edge of the picture is the sheet or its shadow, not the drawing
+    const stack = [];
+    const seed = i => { if (d[i] > 0 && d[i] < 0.22) { d[i] = 0; stack.push(i); } };
+    for (let x = 0; x < w; x++) { seed(x); seed((h - 1) * w + x); }
+    for (let y = 0; y < h; y++) { seed(y * w); seed(y * w + w - 1); }
+    while (stack.length) {
+      const i = stack.pop(), x = i % w;
+      if (x > 0) seed(i - 1);
+      if (x < w - 1) seed(i + 1);
+      if (i >= w) seed(i - w);
+      if (i < (h - 1) * w) seed(i + w);
+    }
+    return { dark: extreme(d, w, h, 1, false), w, h };
+  }
+
+  function sketch(im, S, outW, outH, spacing, levels) {
+    const T = sampler(shading(im), outW, outH);
+    const angles = [45, -45, 0, 90];
+    levels = Math.max(1, Math.min(angles.length, levels));
+    let polys = centreline(im, S);
+    for (let i = 0; i < levels; i++) polys = polys.concat(hatchPass(T, spacing, angles[i], (i + 0.5) / (levels + 0.4)));
+    return polys;
   }
 
   // Join strokes whose ends nearly meet and that carry on in about the same direction, so a
@@ -309,7 +424,8 @@
   }
 
   // b: Uint8Array mask (1 = stroke), changed in place. Returns polylines in output units.
-  function skeleton(b, w, h, S) {
+  // Side branches shorter than `spur` pixels are dropped.
+  function skeleton(b, w, h, S, spur) {
     for (let x = 0; x < w; x++) b[x] = b[(h - 1) * w + x] = 0;
     for (let y = 0; y < h; y++) b[y * w] = b[y * w + w - 1] = 0;
     const N = [-w, -w + 1, 1, w + 1, w, w - 1, -1, -w - 1];   // clockwise from north
@@ -385,7 +501,7 @@
       loop.push(i);
       paths.push(loop);
     }
-    const minLen = Math.max(6, w / 80);               // drop the little whiskers thinning leaves behind
+    const minLen = spur || Math.max(6, w / 80);       // drop the little whiskers thinning leaves behind
     return paths.filter(p => p.length >= minLen || (node[p[0]] && node[p[p.length - 1]] && deg(p[0]) > 2 && deg(p[p.length - 1]) > 2 && p.length > 2))
       .map(p => simplify(smooth(p.map(pt), w > 800 ? 3 : 1), s * (w > 800 ? 0.6 : 0.8))).filter(p => p.length > 1);
   }
@@ -668,6 +784,7 @@
       case "outline": return order(outline(S, spacing, levels));
       case "fill": return order(fill(S, spacing));
       case "line": return order(centreline(im, S));
+      case "sketch": return order(sketch(im, S, outW, outH, spacing, levels));
       case "logo": return order(logo(im, S, spacing, !!opts.fill));
       default: return squiggle(S, spacing);
     }

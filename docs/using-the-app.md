@@ -39,14 +39,15 @@ Press **Trace frame** to watch the pen travel round the outline of the drawing w
 
 | Style | Good for |
 |---|---|
-| Line | Line drawings: follows the middle of each line |
+| Line | Line drawings: follows the middle of each line. On a shaded pencil drawing it draws the edges and leaves the shading out |
+| Sketch | Pencil drawings and other shaded drawings: the lines as in Line, plus hatching where the drawing is shaded, denser where it is darker |
 | Logo | Colour logos and clip-art: outlines each area of colour. Tick "Fill colours with hatching" to shade them |
 | Outline | The edges of shapes |
 | Hatch | Photos, as shading lines |
 | Squiggle | Photos, as wavy lines |
 | Fill | Solid black shapes |
 
-"Line spacing" sets how dense the shading is. "Levels" sets how many shades of grey a photo is split into.
+"Line spacing" sets how dense the shading is. "Levels" sets how many shades of grey a photo is split into; in Sketch each level adds another direction of hatching.
 
 **SVG.** Open or paste a vector file. Shapes are drawn as outlines.
 
