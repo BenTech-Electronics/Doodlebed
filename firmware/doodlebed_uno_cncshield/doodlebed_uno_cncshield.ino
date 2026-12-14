@@ -212,35 +212,59 @@ void run_move(){
 }
 
 // -------------------------------------------------------------- pen servo
+// The servo gets its signal all the time, from a timer, so it holds the pen up firmly while the
+// machine travels and goes on lifting during the first moments of a travel move.
 // A pen move takes as long as the swing needs, so a small pen lift is a quick one.
 //  - Lowering is gentle: the servo glides to the new angle at DOWN_MS_PER_DEG, so the pen is
 //    set down on the paper rather than dropped, then gets DOWN_SETTLE_MS to come to rest.
 //  - Lifting is quick: the servo jumps to the new angle and gets UP_MS_PER_DEG to arrive.
-// With a swing of 20 degrees that is about 0.12 s down and 0.08 s up; with 60 degrees, 0.22 and 0.18.
-// If lines start faint, raise DOWN_SETTLE_MS. If the pen drags as it leaves a line, raise UP_MS_PER_DEG.
+// With a swing of 20 degrees that is about 0.12 s down and 0.12 s up; with 60 degrees, 0.22 and 0.24.
+// If lines start faint, raise DOWN_SETTLE_MS. If the pen drags as it leaves a line, raise UP_SETTLE_MS.
 const bool PEN_UP_IS_HIGHER = true;            // true: the larger angle is pen up (app default: up 110, down 90)
 const float DOWN_MS_PER_DEG = 2.7;             // 0 = jump down too, as servos normally do
 const int   DOWN_SETTLE_MS  = 60;
-const float UP_MS_PER_DEG   = 2.5;
-const int   UP_SETTLE_MS    = 20;
+const float UP_MS_PER_DEG   = 3.0;
+const int   UP_SETTLE_MS    = 60;
 int sr_last_us = 0;                            // where the servo is now; 0 = not known yet
 
+// Timer 1 counts half microseconds and starts a servo pulse every 20 ms.
+ISR(TIMER1_COMPA_vect){ for (int p : SERVO_PINS) digitalWrite(p, HIGH); }
+ISR(TIMER1_COMPB_vect){ for (int p : SERVO_PINS) digitalWrite(p, LOW); }
+
+void sr_pulse(unsigned int us){                // pulse length from the next pulse on
+  noInterrupts();
+  OCR1B = us * 2;
+  interrupts();
+}
+
+void sr_begin(unsigned int us){
+  TCCR1A = 0;
+  TCCR1B = _BV(WGM12) | _BV(CS11);             // count to OCR1A, 0.5 us per count
+  OCR1A = PERIOD_US * 2 - 1;
+  OCR1B = us * 2;
+  TCNT1 = 0;
+  TIMSK1 = _BV(OCIE1A) | _BV(OCIE1B);
+}
+
 void sr_write(int ang){
-  long to = map(ang, 0, 180, SERVO_MIN_US, SERVO_MAX_US);
-  long from = sr_last_us ? sr_last_us : to;
+  long to = map(constrain(ang, 0, 180), 0, 180, SERVO_MIN_US, SERVO_MAX_US);
+  if (!sr_last_us){                            // first move: it may be a long one
+    sr_begin(to);
+    delay(500);
+    sr_last_us = to;
+    return;
+  }
+  long from = sr_last_us;
   float deg = labs(to - from) * 180.0 / (SERVO_MAX_US - SERVO_MIN_US);
   bool lifting = (to > from) == PEN_UP_IS_HIGHER;
-  int ramp = lifting ? 0 : (int)ceil(deg * DOWN_MS_PER_DEG / 20.0);          // pulses spent gliding
-  int pulses = lifting ? (int)ceil((deg * UP_MS_PER_DEG + UP_SETTLE_MS) / 20.0)
-                       : ramp + (int)ceil(DOWN_SETTLE_MS / 20.0);
-  if (!sr_last_us) pulses = 25;                // the first move may be a long one
-  if (pulses < 2) pulses = 2;
-  for (int i = 0; i < pulses; i++){
-    unsigned int n = i < ramp ? from + (to - from) * (i + 1) / ramp : to;
-    for (int p : SERVO_PINS) digitalWrite(p, HIGH);
-    delayMicroseconds(n);
-    for (int p : SERVO_PINS) digitalWrite(p, LOW);
-    wait_us(PERIOD_US - n);
+  if (lifting){
+    sr_pulse(to);
+    delay((unsigned long)(deg * UP_MS_PER_DEG) + UP_SETTLE_MS);
+  } else {
+    int ramp = (int)ceil(deg * DOWN_MS_PER_DEG / 20.0);                      // 20 ms steps spent gliding
+    for (int i = 0; i < ramp; i++){ sr_pulse(from + (to - from) * (i + 1) / ramp); delay(20); }
+    sr_pulse(to);
+    delay(DOWN_SETTLE_MS);
   }
   sr_last_us = to;
 }
