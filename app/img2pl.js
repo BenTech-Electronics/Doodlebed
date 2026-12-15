@@ -836,7 +836,7 @@
     return { strokes: polys.length, points: pts, draw, travel };
   }
 
-  const api = { fromImage, normalise, convert, commands, order, simplify, stats };
+  const api = { fromImage, normalise, convert, commands, order, simplify, stats, contours, skeleton, pathLength };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.img2pl = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

@@ -12,6 +12,8 @@
 <script src="core.js?v=1"></script>
 <script src="img2pl.js?v=9"></script>
 <script src="generators.js?v=1"></script>
+<script src="boards.js?v=1"></script>
+<script src="pcb.js?v=2"></script>
 <style>
   :root {
     color-scheme: light dark;
@@ -127,6 +129,7 @@
       <button data-tab="text">Text</button>
       <button data-tab="raw">File</button>
       <button data-tab="make">Make</button>
+      <button data-tab="pcb" title="Draw etch resist on a copper board">PCB</button>
     </div>
 
     <div class="tab on" id="tab-image">
@@ -170,6 +173,33 @@
       <div class="row"><button id="rawfile" class="btn">Open a file</button></div>
       <textarea id="rawtext" placeholder="Plotter commands (l100,0 / Z90), one per line, or polylines as JSON: [[[x,y],[x,y]],...]"></textarea>
       <p class="hint">A command file, such as a PCB resist job, is plotted as it is. Of the layout options below, only Mirror applies to it.</p>
+    </div>
+
+    <div class="tab" id="tab-pcb">
+      <label class="field">Board
+        <select id="pcbboard">
+          <option value="mini">Doodlebed compact board (ESP32-S3 Super Mini)</option>
+          <option value="home">Doodlebed home-etched board (ESP32-S3 DevKitC)</option>
+          <option value="own">My own board, from a picture</option>
+        </select>
+      </label>
+      <div id="pcbown" style="display:none">
+        <div class="row" style="margin-top:8px"><button id="pcbopen" class="btn">Open a picture of the copper</button></div>
+        <input id="pcbfile" type="file" accept="image/*" hidden>
+        <p class="hint" id="pcbname">A black and white picture of the copper layer, cropped to the copper, as your PCB program exports it. You can also paste one.</p>
+        <div class="row">
+          <label class="field">Picture width on the board (mm)<input id="pcbwidth" type="number" min="5" max="300" step="0.1" value="50"></label>
+        </div>
+        <label class="check"><input id="pcbinvert" type="checkbox"> Copper is the light part</label><br>
+        <label class="check" style="margin-top:6px"><input id="pcbmirror" type="checkbox"> Mirror (the picture shows the component side)</label>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <label class="field">Marker line width (mm)<input id="pcbpen" type="number" min="0.2" max="2" step="0.05" value="0.5"></label>
+        <label class="field">Drawing speed (mm/s)<input id="pcbspeed" type="number" min="5" max="120" step="5" value="30"></label>
+      </div>
+      <label class="check"><input id="pcbtwice" type="checkbox"> Draw everything twice (thicker coat)</label>
+      <p class="hint" id="pcbinfo"></p>
+      <p class="hint">The copper is filled solid with overlapping passes that follow its edges. The board is drawn at its real size, centred under the start point and 1 mm below it; the layout options below do not apply. Set the pen angles for the height of the copper board in Machine settings.</p>
     </div>
 
     <div class="tab" id="tab-make">
@@ -345,7 +375,7 @@ const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // ------------------------------------------------------------------ settings
-const SAVED = ["areaw", "areah", "upang", "downang", "margin", "spacing", "levels", "step", "transport", "host", "paper", "paperdir", "drawspeed", "travelspeed"];
+const SAVED = ["areaw", "areah", "upang", "downang", "margin", "spacing", "levels", "step", "transport", "host", "paper", "paperdir", "drawspeed", "travelspeed", "pcbpen", "pcbspeed", "pcbwidth", "pcbboard"];
 for (const id of SAVED) {
   const v = localStorage.getItem("doodlebed." + id);
   if (v !== null && $(id)) $(id).value = v;
@@ -383,7 +413,7 @@ function magnetSpots() {
 }
 const MAGNET_MARGIN = 10;                           // mm kept free along the paper edges when magnets hold it
 const penAngles = () => ({ up: Math.round(num("upang", 0, 180, 110)), down: Math.round(num("downang", 0, 180, 90)) });
-const speeds = () => ({ draw: Math.round(num("drawspeed", 10, 120, 60)), travel: Math.round(num("travelspeed", 10, 120, 80)) });
+const speeds = () => ({ draw: Math.round(source === "pcb" ? num("pcbspeed", 5, 120, 30) : num("drawspeed", 10, 120, 60)), travel: Math.round(num("travelspeed", 10, 120, 80)) });
 
 function log(msg, cls) {
   const el = $("log"), line = document.createElement("span");
@@ -410,6 +440,15 @@ function applyUser(polys) {
 function commit() {
   const p = applyUser(BASE);
   show({ polys: p, cmds: p.length ? img2pl.commands(p, penAngles()).split("\n") : [], raw: false });
+}
+// ---- PCB tab: the copper of a board, as a picture at a known width
+let pcbOwn = null;
+const pcbImage = which => which === "own" ? pcbOwn : PCB_SHAPES[which];
+function pcbPicture(url, name) {
+  const img = new Image();
+  img.onload = () => { pcbOwn = img; $("pcbboard").value = "own"; $("pcbown").style.display = ""; $("pcbname").textContent = name + ", " + img.naturalWidth + " × " + img.naturalHeight + " pixels."; rebuild(0); };
+  img.onerror = () => log("That file could not be read as a picture.", "err");
+  img.src = url;
 }
 let genSeed = 1;
 function makeDrawing(aspect) {
@@ -467,7 +506,7 @@ async function build() {
   const m = Math.round(Math.max(num("margin", 0, 30, 3), magnetSpots().length ? MAGNET_MARGIN : 0) / MM);
   const rot = $("rotate").checked, innerW = Math.max(20, R.w - 2 * m), innerH = Math.max(20, R.h - 2 * m), ox = R.x + m, oy = R.y + m;
   const none = () => { BASE = []; return show({ polys: [], cmds: [], raw: false }); };
-  let src = null, placed = null, raw = false, cmds = null;
+  let src = null, placed = null, raw = false, cmds = null, board = null;
   try {
     if (source === "image") {
       if (!imageEl) return none();
@@ -476,6 +515,11 @@ async function build() {
                                    fill: $("fillcol").checked, outW: rot ? innerH : innerW, outH: rot ? innerW : innerH });
       if (rot) p = p.map(q => q.map(([x, y]) => [innerW - y, x]));
       placed = p.map(q => q.map(([x, y]) => [x + ox, y + oy]));
+    } else if (source === "pcb") {
+      const which = $("pcbboard").value, own = which === "own", img = pcbImage(which);
+      if (!img) { $("pcbinfo").textContent = ""; return none(); }
+      board = pcb.resist(img, { widthMm: own ? num("pcbwidth", 5, 300, 50) : img.w, heightMm: own ? 0 : img.h, pen: num("pcbpen", 0.2, 2, 0.5),
+                                invert: own && $("pcbinvert").checked, mirror: own && $("pcbmirror").checked, top: 1 });
     } else if (source === "make") {
       src = makeDrawing(rot ? innerW / innerH : innerH / innerW);
     } else if (source === "raw") {
@@ -501,6 +545,16 @@ async function build() {
     return none();
   }
   if (my !== buildNo) return;                      // a newer change is already being built
+  if (board) {                                     // etch resist: real size, fixed place, no pen-down joins across gaps
+    let p = board.polys;
+    if (p.length > 1) p = p.length < 2500 ? poly_opt_tsp(p, [0, 0]) : img2pl.order(p);
+    if ($("pcbtwice").checked) p = p.concat(p);
+    $("pcbinfo").textContent = p.length ? `Copper area ${board.w.toFixed(1)} × ${board.h.toFixed(1)} mm. Put the pen at the top centre of the blank, then Set zero here.`
+      : "No copper found in that picture. Try \"Copper is the light part\".";
+    BASE = [];
+    return show({ polys: p, cmds: p.length ? img2pl.commands(p, { ...penAngles(), join: 0 }).split("\n") : [], raw: true,
+                  pcb: { w: board.w / MM, h: board.h / MM, top: 1 / MM, pen: num("pcbpen", 0.2, 2, 0.5) } });
+  }
   if (raw) {                                       // a command file can still be mirrored left to right
     if ($("mirror").checked) cmds = cmds.map(c => { const m = /^l(-?\d+),(-?\d+)$/.exec(c); return m ? `l${-Number(m[1]) || 0},${m[2]}` : c; });
     BASE = [];
@@ -581,7 +635,10 @@ function drawBase() {
     c.moveTo(X(px), Y(py)); c.lineTo(X(0), Y(0));
     c.stroke(); c.setLineDash([]);
   }
-  c.strokeStyle = css.getPropertyValue("--stroke"); c.lineWidth = Math.max(d, 0.45 / MM * T.s); c.lineJoin = c.lineCap = "round";
+  if (JOB.pcb) {                                    // the copper, with the ink at its real width
+    c.fillStyle = "#c9834a"; c.fillRect(X(-JOB.pcb.w / 2), Y(JOB.pcb.top), JOB.pcb.w * T.s, JOB.pcb.h * T.s);
+  }
+  c.strokeStyle = css.getPropertyValue("--stroke"); c.lineWidth = Math.max(d, (JOB.pcb ? JOB.pcb.pen : 0.45) / MM * T.s); c.lineJoin = c.lineCap = "round";
   c.beginPath();
   for (const p of JOB.polys) { c.moveTo(X(p[0][0]), Y(p[0][1])); for (let i = 1; i < p.length; i++) c.lineTo(X(p[i][0]), Y(p[i][1])); }
   c.stroke();
@@ -1019,9 +1076,15 @@ document.addEventListener("paste", e => {
   const f = item && item.getAsFile();
   if (!f) return;                                  // ordinary text: leave it to the field it is pasted into
   e.preventDefault();
+  if (source === "pcb") return pcbPicture(URL.createObjectURL(f), "Pasted picture");
   if (source !== "image") document.querySelector('#tabs button[data-tab="image"]').click();
   loadImage(URL.createObjectURL(f), "pasted picture");
 });
+$("pcbown").style.display = $("pcbboard").value === "own" ? "" : "none";
+$("pcbboard").onchange = () => { $("pcbown").style.display = $("pcbboard").value === "own" ? "" : "none"; rebuild(0); };
+$("pcbopen").onclick = () => $("pcbfile").click();
+$("pcbfile").onchange = e => { const f = e.target.files[0]; if (f) pcbPicture(URL.createObjectURL(f), f.name); };
+for (const id of ["pcbwidth", "pcbpen", "pcbspeed", "pcbinvert", "pcbmirror", "pcbtwice"]) $(id).addEventListener("input", () => rebuild());
 $("example").onclick = () => {
   const cv = document.createElement("canvas"); cv.width = 520; cv.height = 300;
   const c = cv.getContext("2d");

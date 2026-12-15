@@ -8,6 +8,7 @@ Writes
     doodlebed-home-resist.txt   plotter commands: open it in the app's File tab,
                                or upload it on the plotter's WiFi page
     doodlebed-home-resist.svg   preview of the pen strokes at pen width
+    doodlebed-home-copper.svg   the copper at true size, for the app's PCB tab
 
 The drawing is the bottom copper seen from the copper side (mirrored), turned
 so the board's long side lies along the plotter's X axis. Every copper shape
@@ -79,6 +80,27 @@ def rings(poly):
             if len(pts) > 2:
                 out.append(pts + [pts[0]])
     return out
+
+
+def copper_svg(cu, path):
+    """The copper itself, black on white at true size, laid out as the plotter draws it (seen from
+    the copper side). The app's PCB tab fills this picture for any marker width."""
+    shapes = []
+    for i in range(cu.OutlineCount()):
+        chains = [cu.Outline(i)] + [cu.Hole(i, j) for j in range(cu.HoleCount(i))]
+        shapes.append([[(c.CPoint(k).x, c.CPoint(k).y) for k in range(c.PointCount())] for c in chains])
+    pts = [q for sh in shapes for c in sh for q in c]
+    x0, x1 = min(q[0] for q in pts), max(q[0] for q in pts)
+    y0, y1 = min(q[1] for q in pts), max(q[1] for q in pts)
+    w, h = mm(y1 - y0), mm(x1 - x0)                 # board Y along the plotter's X, board X along its Y
+    with open(path, "w") as f:
+        f.write('<svg xmlns="http://www.w3.org/2000/svg" width="%.3fmm" height="%.3fmm" viewBox="0 0 %.3f %.3f">\n' % (w, h, w, h))
+        f.write('<rect width="%.3f" height="%.3f" fill="#fff"/>\n' % (w, h))
+        for sh in shapes:
+            d = " ".join("M" + " ".join("%.3f %.3f" % (mm(y - y0), mm(x - x0)) for x, y in c) + "Z" for c in sh)
+            f.write('<path fill="#000" fill-rule="evenodd" d="%s"/>\n' % d)
+        f.write("</svg>\n")
+    print("copper: %.2f x %.2f mm -> %s" % (w, h, os.path.basename(path)))
 
 
 def fill(cu):
@@ -167,6 +189,7 @@ def commands(strokes):
 def main():
     board = pcbnew.LoadBoard(OUT)
     cu, centre = copper(board)
+    copper_svg(cu, OUT.replace(".kicad_pcb", "-copper.svg"))
     strokes = fill(cu) + centre
     # board mm (component side, x right, y down) -> plotter mm: the board's Y runs along the
     # plotter's X and the board's X along the plotter's Y. Swapping the axes is a mirror, which

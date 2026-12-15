@@ -57,6 +57,8 @@ Press **Trace frame** to watch the pen travel round the outline of the drawing w
 
 **Make.** Generate a spirograph, a harmonograph, a maze, a tile pattern or a QR code. **Shuffle** gives a new one.
 
+**PCB.** Draws etch resist on a copper board with a permanent marker: one of the two Doodlebed controller boards, or your own board from a picture of its copper. The copper is filled solid at its real size. See [etch-your-own-board.md](etch-your-own-board.md).
+
 ## Place it
 
 - Choose a **Paper** size and direction, or leave it at the whole machine area.

@@ -71,7 +71,7 @@ Each board is written by scripts, run with the Python that comes with KiCad:
 | `gen_pcb.py` | Places the parts and assigns the nets. For the compact board it also lays every track, from the `ROUTES` list |
 | `route_pcb.py` | Routes the factory board and the larger home-etched board with Freerouting |
 | `gen_sch.py` | Writes the matching schematic |
-| `gen_plot.py` | Turns the copper layer into a resist job for the plotter. Give it the pen's line width in mm |
+| `gen_plot.py` | Turns the copper layer into a resist job for the plotter. Give it the pen's line width in mm. Also writes the copper as a true-size picture, `-copper.svg`; the app's PCB tab uses its outlines, kept in `app/boards.js` |
 | `check.sh` | Runs the design-rule check and prints a summary |
 
 On a Mac, KiCad's Python is at `/Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/Versions/Current/bin/python3`.

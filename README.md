@@ -139,6 +139,7 @@ Open `http://localhost:8000` in Chrome or Edge, press **Connect**, pick the plot
 - **Picture**: turns a photo or drawing into pen strokes in seven styles: Line, Sketch, Logo, Outline, Hatch, Squiggle and Fill.
 - **SVG**, **Text** and **File**: plot vector files, single-stroke text, or ready-made command files.
 - **Make**: built-in generators for a spirograph, a harmonograph, a maze, a tile pattern and a QR code.
+- **PCB**: draws etch resist on copper with a marker, for the Doodlebed controller boards or your own board from a picture. Not yet tried on copper.
 - **Live preview**: drag the drawing to move it, drag a corner to resize, drag the round handle to turn it.
 - **Paper sizes**: A7 to A4, postcard and photo sizes, upright or sideways. With "Paper held by magnets" ticked, the drawing stays clear of the magnets.
 - **Machine controls**: move by hand, pen up and down, test patterns, a command console.
