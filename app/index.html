@@ -10,10 +10,14 @@
 <script src="svg2pl.js"></script>
 <script src="hlr.js"></script>
 <script src="core.js?v=1"></script>
-<script src="img2pl.js?v=9"></script>
+<script src="img2pl.js?v=10"></script>
 <script src="generators.js?v=1"></script>
 <script src="boards.js?v=1"></script>
 <script src="pcb.js?v=2"></script>
+<script src="twin-data.js?v=2"></script>
+<script src="twin.js?v=5"></script>
+<script src="sim.js?v=1"></script>
+<script src="simview.js?v=2"></script>
 <style>
   :root {
     color-scheme: light dark;
@@ -62,6 +66,7 @@
   .row.tight { gap: 6px; }
   label.field { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); flex: 1; min-width: 86px; }
   input[type=number], input[type=text], select, textarea { border: 1px solid var(--line); background: var(--bg); border-radius: 9px; padding: 6px 8px; width: 100%; color: var(--ink); }
+  input[type=color] { border: 1px solid var(--line); background: var(--bg); border-radius: 9px; padding: 2px; width: 100%; height: 32px; cursor: pointer; }
   textarea { resize: vertical; min-height: 120px; font: 12px/1.4 ui-monospace, Menlo, monospace; }
   label.check { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
   input[type=checkbox] { accent-color: var(--accent); width: 15px; height: 15px; }
@@ -83,6 +88,11 @@
   .view { position: relative; flex: 1; min-height: 300px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
   .view canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
   #ui { touch-action: none; }
+  .brush { position: absolute; top: 10px; left: 10px; z-index: 2; display: flex; gap: 4px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 4px; box-shadow: var(--shadow); }
+  .brush button { border: 1px solid transparent; background: none; border-radius: 9px; padding: 5px 10px; cursor: pointer; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+  .brush button.on { border-color: var(--accent); background: var(--soft); }
+  .brush i { width: 13px; height: 13px; border-radius: 50%; border: 1px solid #8888; display: inline-block; }
+  .brush small { padding: 0 6px; }
   .view .empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); text-align: center; padding: 20px; pointer-events: none; }
   .stats { display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--muted); font-size: 12.5px; padding: 0 4px; font-variant-numeric: tabular-nums; }
   .stats b { color: var(--ink); font-weight: 650; }
@@ -260,6 +270,23 @@
     </div>
     <p class="hint">In the preview: drag the drawing to move it, drag a corner to resize, drag the round handle to turn it.</p>
 
+    <div id="twinbox" style="display:none">
+      <h2>Two pens</h2>
+      <div class="row">
+        <label class="field">Pen 1 colour<input id="ink1" type="color" value="#1c1c1e"></label>
+        <label class="field">Pen 2 colour<input id="ink2" type="color" value="#e5484d"></label>
+      </div>
+      <label class="field">Pen 2 draws
+        <select id="pen2draws">
+          <option value="colour">The parts in its colour (picture or SVG)</option>
+          <option value="alternate">Every second stroke</option>
+          <option value="all">Everything</option>
+          <option value="none">Nothing</option>
+        </select>
+      </label>
+      <p class="hint" id="twinhint"></p>
+    </div>
+
     <details>
       <summary>Machine settings</summary>
       <div class="row">
@@ -276,9 +303,22 @@
         <label class="field">Area width (mm)<input id="areaw" type="number" min="20" max="400" step="1" value="138"></label>
         <label class="field">Area height (mm)<input id="areah" type="number" min="20" max="400" step="1" value="74"></label>
       </div>
-      <div class="row">
+      <div class="row"><label class="check" title="The carriage with two pens and one servo between them (hardware/stl/twin-pen)"><input id="twinon" type="checkbox"> Two-pen carriage</label></div>
+      <div class="row" id="onepen">
         <label class="field">Pen up angle<input id="upang" type="number" min="0" max="180" value="110"></label>
         <label class="field">Pen down angle<input id="downang" type="number" min="0" max="180" value="90"></label>
+      </div>
+      <div id="twopen" style="display:none">
+        <div class="row">
+          <label class="field">Both pens up<input id="bothang" type="number" min="0" max="180" value="150"></label>
+          <label class="field">Pen 1 down<input id="down1" type="number" min="0" max="180" value="170"></label>
+          <label class="field">Pen 2 down<input id="down2" type="number" min="0" max="180" value="130"></label>
+        </div>
+        <div class="row">
+          <label class="field">Pen 2 is right of pen 1 by (mm)<input id="offx" type="number" min="-80" max="80" step="0.1" value="33.8"></label>
+          <label class="field">and below it by (mm)<input id="offy" type="number" min="-20" max="20" step="0.1" value="0"></label>
+        </div>
+        <p class="hint">Servo angles. The board sends the servo to 150 when it starts, so push the arm on level at 150 and keep "Both pens up" there. The two pen angles are 20 degrees to either side (170 and 130); if the wrong pen goes down, swap them. To set the distance, run the "Two pens" test pattern: both pens draw a cross at the same spot. If the cross of pen 2 lies to the right, add that much to the first number; if it lies lower, add that much to the second.</p>
       </div>
       <div class="row">
         <label class="field">Drawing speed (mm/s)<input id="drawspeed" type="number" min="10" max="120" step="5" value="60"></label>
@@ -299,6 +339,13 @@
       <canvas id="base"></canvas>
       <canvas id="over"></canvas>
       <canvas id="ui"></canvas>
+      <div class="brush" id="brush" style="display:none">
+        <button data-brush="move" class="on" title="Drag the drawing to move, resize or turn it">Move</button>
+        <button data-brush="0" title="Click a line, or drag across lines, to give them to pen 1"><i id="sw1"></i>Pen 1</button>
+        <button data-brush="1" title="Click a line, or drag across lines, to give them to pen 2"><i id="sw2"></i>Pen 2</button>
+        <button id="unpick" title="Forget what you picked by hand">Reset</button>
+        <small id="brushhint"></small>
+      </div>
       <div class="empty" id="empty">Choose a picture, an SVG, some text or a file on the left.<br>The preview updates as you change the settings.</div>
     </div>
     <div class="stats" id="stats"></div>
@@ -307,6 +354,7 @@
         <button id="plot" class="btn primary big" disabled>Plot</button>
         <button id="pause" class="btn big" disabled>Pause</button>
         <button id="stop" class="btn danger big" disabled>Stop</button>
+        <button id="simulate" class="btn big" disabled title="Play this job on a model of the machine. Nothing is sent to the plotter.">Simulate</button>
         <div class="spacer"></div>
         <button id="frame" class="btn" disabled title="Trace the drawing's outer box with the pen lifted">Trace frame</button>
         <button id="standalone" class="btn" disabled style="display:none" title="Store the job on the plotter and let it plot by itself">Run on plotter</button>
@@ -343,6 +391,7 @@
     <div class="row">
       <button id="penup" class="btn" style="flex:1">Pen up</button>
       <button id="pendown" class="btn" style="flex:1">Pen down</button>
+      <button id="pen2down" class="btn" style="flex:1; display:none">Pen 2 down</button>
     </div>
 
     <h2>Test patterns</h2>
@@ -356,6 +405,7 @@
       <button class="btn" data-test="square">Square</button>
       <button class="btn" data-test="diag">Diagonal</button>
       <button class="btn" data-test="pen">Pen</button>
+      <button class="btn" data-test="twin" id="ttwin" style="display:none" title="Both pens draw a 10 mm cross at the same spot">Two pens</button>
     </div>
     <label class="check"><input id="tpen" type="checkbox"> Draw with the pen</label>
 
@@ -375,19 +425,30 @@ const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // ------------------------------------------------------------------ settings
-const SAVED = ["areaw", "areah", "upang", "downang", "margin", "spacing", "levels", "step", "transport", "host", "paper", "paperdir", "drawspeed", "travelspeed", "pcbpen", "pcbspeed", "pcbwidth", "pcbboard"];
+const SAVED = ["areaw", "areah", "upang", "downang", "margin", "spacing", "levels", "step", "transport", "host", "paper", "paperdir", "drawspeed", "travelspeed", "pcbpen", "pcbspeed", "pcbwidth", "pcbboard", "bothang", "down1", "down2", "offx", "offy", "ink1", "ink2", "pen2draws"];
 for (const id of SAVED) {
   const v = localStorage.getItem("doodlebed." + id);
   if (v !== null && $(id)) $(id).value = v;
 }
-const SAVED_CHECKS = ["flipx", "flipy", "magnets"];
+const SAVED_CHECKS = ["flipx", "flipy", "magnets", "twinon"];
 for (const id of SAVED_CHECKS) $(id).checked = localStorage.getItem("doodlebed." + id) === "1";
 function remember() {
   for (const id of SAVED) localStorage.setItem("doodlebed." + id, $(id).value);
   for (const id of SAVED_CHECKS) localStorage.setItem("doodlebed." + id, $(id).checked ? "1" : "0");
 }
 const num = (id, lo, hi, def) => { const v = Number($(id).value); return isFinite(v) ? Math.min(hi, Math.max(lo, v)) : def; };
-const area = () => ({ w: Math.round(num("areaw", 20, 400, 138) / MM), h: Math.round(num("areah", 20, 400, 74) / MM) });
+// ---- the two-pen carriage: one servo, three angles; pen 2 sits `off` mm from pen 1
+const twinOn = () => $("twinon").checked;
+const twinCfg = () => ({ both: Math.round(num("bothang", 0, 180, 150)), down: [Math.round(num("down1", 0, 180, 170)), Math.round(num("down2", 0, 180, 130))],
+                         off: [num("offx", -80, 80, 33.8), num("offy", -20, 20, 0)] });
+const inks = () => [$("ink1").value, $("ink2").value];
+// which pen a servo angle puts on the paper: 0 = none, 1 or 2 (`up` is the pen-up angle of a one-pen job)
+const penAt = (z, up) => twinOn() ? twinpen.penOf(z, twinCfg()) : z < up ? 1 : 0;
+// a stroke that was moved or reshaped keeps its pen
+const keep = (from, to) => { if (from.pen) to.pen = from.pen; return to; };
+const each = (polys, f) => polys.map(p => keep(p, p.map(f)));
+// the area drawings go in, in steps. With two pens it is the part both can reach: narrower by their distance.
+const area = () => ({ w: Math.round((num("areaw", 20, 400, 138) - (twinOn() ? Math.abs(twinCfg().off[0]) : 0)) / MM), h: Math.round(num("areah", 20, 400, 74) / MM) });
 // the sheet of paper, in steps; its top edge is on the start row and it is centred on the start point
 function paperSize() {
   const v = $("paper").value;
@@ -412,7 +473,8 @@ function magnetSpots() {
   return [[-x, top], [x, top], [-x, low], [x, low]];
 }
 const MAGNET_MARGIN = 10;                           // mm kept free along the paper edges when magnets hold it
-const penAngles = () => ({ up: Math.round(num("upang", 0, 180, 110)), down: Math.round(num("downang", 0, 180, 90)) });
+const penAngles = () => twinOn() ? { up: twinCfg().both, down: twinCfg().down[0] }
+  : { up: Math.round(num("upang", 0, 180, 110)), down: Math.round(num("downang", 0, 180, 90)) };
 const speeds = () => ({ draw: Math.round(source === "pcb" ? num("pcbspeed", 5, 120, 30) : num("drawspeed", 10, 120, 60)), travel: Math.round(num("travelspeed", 10, 120, 80)) });
 
 function log(msg, cls) {
@@ -430,16 +492,40 @@ let JOB = { polys: [], cmds: [], raw: false };
 let source = "image", imageEl = null, style = "line", buildTimer = null, buildNo = 0;
 // BASE is the drawing as laid out automatically; USER is what you did to it in the preview.
 let BASE = [], USER = { dx: 0, dy: 0, s: 1, a: 0 };
-function resetUser() { USER = { dx: 0, dy: 0, s: 1, a: 0 }; }
+function resetUser() { USER = { dx: 0, dy: 0, s: 1, a: 0 }; PICK.clear(); }
+// Two pens: the lines you gave to a pen by hand in the preview. A line is known by its two ends and its number of corners.
+const PICK = new Map();
+let brush = "move";                                // "move", or the pen (0 or 1) that clicked lines go to
+const pickKey = p => { const a = p[0], b = p[p.length - 1], e = [Math.round(a[0]) + "," + Math.round(a[1]), Math.round(b[0]) + "," + Math.round(b[1])].sort(); return p.length + ":" + e[0] + ":" + e[1]; };
+function applyPicks() {
+  if (!PICK.size) return;
+  for (const p of BASE) { const pen = PICK.get(pickKey(p)); if (pen === 1) p.pen = 1; else if (pen === 0) delete p.pen; }
+}
 function baseBox() { const b = bbox(BASE); return { cx: (b.x0 + b.x1) / 2, cy: (b.y0 + b.y1) / 2, hw: b.w / 2, hh: b.h / 2 }; }
 function applyUser(polys) {
   if (!polys.length || (!USER.dx && !USER.dy && USER.s === 1 && !USER.a)) return polys;
   const B = baseBox(), c = Math.cos(USER.a) * USER.s, s = Math.sin(USER.a) * USER.s;
-  return polys.map(p => p.map(([x, y]) => [B.cx + USER.dx + (x - B.cx) * c - (y - B.cy) * s, B.cy + USER.dy + (x - B.cx) * s + (y - B.cy) * c]));
+  return each(polys, ([x, y]) => [B.cx + USER.dx + (x - B.cx) * c - (y - B.cy) * s, B.cy + USER.dy + (x - B.cx) * s + (y - B.cy) * c]);
+}
+// The machine as sim.js wants it. `real` is how far apart the pen tips really are (mm); left out, as the settings say.
+function simMachine(real) {
+  const A = area(), t = twinOn() ? twinCfg() : null, w = A.w * MM, h = A.h * MM, up = penUpValue();
+  return {
+    twin: t ? { both: t.both, down: t.down, real: real || t.off, data: TWIN_DATA } : null, single: { up, down: up - 1 },
+    travel: t ? { x0: -w / 2 - Math.max(0, t.off[0]), x1: w / 2 + Math.max(0, -t.off[0]), y0: -Math.max(0, t.off[1]), y1: h + Math.max(0, -t.off[1]) }
+              : { x0: -w / 2, x1: w / 2, y0: 0, y1: h },
+  };
+}
+// strokes -> what gets sent; with two pens: all of pen 1, then all of pen 2, moved over by the distance between them
+function toCmds(p) {
+  if (!p.length) return [];
+  if (!twinOn()) return img2pl.commands(p, penAngles()).split("\n");
+  const t = twinCfg();
+  return twinpen.commands(p, { both: t.both, down: t.down, offset: [t.off[0] / MM, t.off[1] / MM] }, img2pl.commands);
 }
 function commit() {
   const p = applyUser(BASE);
-  show({ polys: p, cmds: p.length ? img2pl.commands(p, penAngles()).split("\n") : [], raw: false });
+  show({ polys: p, cmds: toCmds(p), raw: false });
 }
 // ---- PCB tab: the copper of a board, as a picture at a known width
 let pcbOwn = null;
@@ -488,12 +574,12 @@ async function parseSvg(txt, hlr) {
 function simulate(lines) {
   const zs = [...new Set(lines.filter(l => l[0] === "Z").map(l => Number(l.slice(1))))];
   const up = zs.length ? Math.max(...zs) : 150;
-  const polys = [];
-  let x = 0, y = 0, down = false, cur = null;
+  const polys = [], off = twinOn() ? twinCfg().off.map(v => v / MM) : [0, 0];
+  let x = 0, y = 0, down = 0, cur = null;
   for (const l of lines) {
-    if (l[0] === "Z") { down = Number(l.slice(1)) < up; cur = null; continue; }
-    const [dx, dy] = l.slice(1).split(",").map(Number);
-    if (down) { if (!cur) polys.push(cur = [[x, y]]); cur.push([x + dx, y + dy]); }
+    if (l[0] === "Z") { down = penAt(Number(l.slice(1)), up); cur = null; continue; }
+    const [dx, dy] = l.slice(1).split(",").map(Number), ox = down === 2 ? off[0] : 0, oy = down === 2 ? off[1] : 0;
+    if (down) { if (!cur) { polys.push(cur = [[x + ox, y + oy]]); if (down === 2) cur.pen = 1; } cur.push([x + dx + ox, y + dy + oy]); }
     x += dx; y += dy;
   }
   return polys;
@@ -510,11 +596,21 @@ async function build() {
   try {
     if (source === "image") {
       if (!imageEl) return none();
-      const im = img2pl.fromImage(imageEl, { invert: $("invert").checked, maxDim: style === "line" || style === "sketch" ? 1400 : 480 });
-      let p = img2pl.convert(im, { style, spacing: num("spacing", 0.3, 8, 1.5) / MM, levels: num("levels", 1, 6, 3),
-                                   fill: $("fillcol").checked, outW: rot ? innerH : innerW, outH: rot ? innerW : innerH });
-      if (rot) p = p.map(q => q.map(([x, y]) => [innerW - y, x]));
-      placed = p.map(q => q.map(([x, y]) => [x + ox, y + oy]));
+      // flat artwork is traced from a large, smooth copy: a small logo would come out wobbly otherwise
+      const crisp = style === "logo" || style === "outline" || style === "fill";
+      const maxDim = crisp || style === "line" || style === "sketch" ? 1400 : 480, pic = picture();
+      const strokes = im => {
+        let p = img2pl.convert(im, { style, spacing: num("spacing", 0.3, 8, 1.5) / MM, levels: num("levels", 1, 6, 3),
+                                     fill: $("fillcol").checked, outW: rot ? innerH : innerW, outH: rot ? innerW : innerH });
+        if (rot) p = p.map(q => q.map(([x, y]) => [innerW - y, x]));
+        return p.map(q => q.map(([x, y]) => [x + ox, y + oy]));
+      };
+      if (twinOn() && $("pen2draws").value === "colour") {          // one picture for each pen, by colour
+        placed = [];
+        twinpen.splitImage(pic, inks().map(twinpen.hexToRgb), maxDim, crisp).forEach((layer, k) => {
+          if (layer) for (const q of strokes(img2pl.fromImage(layer, { maxDim }))) { if (k) q.pen = 1; placed.push(q); }
+        });
+      } else placed = strokes(img2pl.fromImage(pic, { invert: $("invert").checked, maxDim, upscale: crisp }));
     } else if (source === "pcb") {
       const which = $("pcbboard").value, own = which === "own", img = pcbImage(which);
       if (!img) { $("pcbinfo").textContent = ""; return none(); }
@@ -534,7 +630,12 @@ async function build() {
     } else if (source === "svg") {
       const txt = $("svgtext").value.trim();
       if (!txt) return none();
-      src = await parseSvg(txt, $("hlr").checked);
+      const parts = twinOn() && $("pen2draws").value === "colour" && !$("hlr").checked ? twinpen.splitSvg(txt, inks().map(twinpen.hexToRgb)) : null;
+      if (parts) {                                     // the shapes in each pen's colour
+        const a = await parseSvg(parts[0], false), b = await parseSvg(parts[1], false);
+        b.polys.forEach(q => { q.pen = 1; });
+        src = { polys: a.polys.concat(b.polys), w: a.w || b.w, h: a.h || b.h };
+      } else src = await parseSvg(txt, $("hlr").checked);
     } else {
       const txt = $("texttext").value;
       if (!txt.trim()) return none();
@@ -562,11 +663,11 @@ async function build() {
   }
 
   if (src) {
-    let polys = src.polys.filter(p => p.length > 1).map(p => p.map(q => [q[0], q[1]]));
+    let polys = each(src.polys.filter(p => p.length > 1), q => [q[0], q[1]]);
     let w = src.w, h = src.h, dx = 0, dy = 0;
     if (rot) {
       const b = bbox(polys), hh = h || b.y1;
-      polys = polys.map(p => p.map(([x, y]) => [hh - y, x]));
+      polys = each(polys, ([x, y]) => [hh - y, x]);
       [w, h] = [h, w];
     }
     if ($("fit").checked && polys.length) {
@@ -574,16 +675,26 @@ async function build() {
       if (!w || !h) { w = b.w || 1; h = b.h || 1; dx = b.x0; dy = b.y0; }
       const s = Math.min(innerW / w, innerH / h);
       const px = ox + (innerW - w * s) / 2, py = oy + (innerH - h * s) / 2;
-      polys = polys.map(p => p.map(([x, y]) => [(x - dx) * s + px, (y - dy) * s + py]));
+      polys = each(polys, ([x, y]) => [(x - dx) * s + px, (y - dy) * s + py]);
     }
     placed = polys;
   }
-  let polys = placed.map(p => p.map(([x, y]) => [x - A.w / 2, y]));
-  if ($("mirror").checked) polys = polys.map(p => p.map(([x, y]) => [-x, y]));
-  if ($("flipv").checked) polys = polys.map(p => p.map(([x, y]) => [x, 2 * R.y + R.h - y]));
-  if ($("simplify").checked) polys = polys.map(p => approxPolyDP(p, 2));
-  if ($("optimise").checked && polys.length > 1 && polys.length < 2500) polys = poly_opt_tsp(polys, [0, 0]);
+  if (twinOn()) {                                  // a rule instead of colours for what pen 2 draws
+    const rule = $("pen2draws").value;
+    if (rule !== "colour") placed.forEach((p, i) => { if (rule === "all" || (rule === "alternate" && i % 2)) p.pen = 1; else delete p.pen; });
+  } else placed.forEach(p => { delete p.pen; });
+  let polys = each(placed, ([x, y]) => [x - A.w / 2, y]);
+  if ($("mirror").checked) polys = each(polys, ([x, y]) => [-x, y]);
+  if ($("flipv").checked) polys = each(polys, ([x, y]) => [x, 2 * R.y + R.h - y]);
+  if ($("simplify").checked) polys = polys.map(p => keep(p, approxPolyDP(p, 2)));
+  polys = [0, 1].flatMap(k => {                    // each pen's strokes together, in the order of least travel
+    let g = polys.filter(p => (p.pen || 0) === k);
+    if ($("optimise").checked && g.length > 1 && g.length < 2500) g = poly_opt_tsp(g, [0, 0]);
+    if (k) g.forEach(p => { p.pen = 1; });
+    return g;
+  });
   BASE = polys.filter(p => p.length > 1);
+  if (twinOn()) applyPicks();
   commit();
 }
 function rebuild(delay) {
@@ -638,15 +749,17 @@ function drawBase() {
   if (JOB.pcb) {                                    // the copper, with the ink at its real width
     c.fillStyle = "#c9834a"; c.fillRect(X(-JOB.pcb.w / 2), Y(JOB.pcb.top), JOB.pcb.w * T.s, JOB.pcb.h * T.s);
   }
-  c.strokeStyle = css.getPropertyValue("--stroke"); c.lineWidth = Math.max(d, (JOB.pcb ? JOB.pcb.pen : 0.45) / MM * T.s); c.lineJoin = c.lineCap = "round";
-  c.beginPath();
-  for (const p of JOB.polys) { c.moveTo(X(p[0][0]), Y(p[0][1])); for (let i = 1; i < p.length; i++) c.lineTo(X(p[i][0]), Y(p[i][1])); }
-  c.stroke();
+  c.lineWidth = Math.max(d, (JOB.pcb ? JOB.pcb.pen : 0.45) / MM * T.s); c.lineJoin = c.lineCap = "round";
+  (twinOn() ? inks() : [css.getPropertyValue("--stroke")]).forEach((ink, k) => {      // each pen in its own colour
+    c.strokeStyle = ink; c.beginPath();
+    for (const p of JOB.polys) { if ((p.pen || 0) !== k) continue; c.moveTo(X(p[0][0]), Y(p[0][1])); for (let i = 1; i < p.length; i++) c.lineTo(X(p[i][0]), Y(p[i][1])); }
+    c.stroke();
+  });
   c.strokeStyle = "#e5484d"; c.lineWidth = 2 * d; c.beginPath();                       // home marker
   c.moveTo(X(0) - 9 * d, Y(0)); c.lineTo(X(0) + 9 * d, Y(0)); c.moveTo(X(0), Y(0) - 9 * d); c.lineTo(X(0), Y(0) + 9 * d); c.stroke();
   c.fillStyle = "#e5484d"; c.font = `${11 * d}px ui-sans-serif, system-ui`; c.fillText("start", X(0) + 12 * d, Y(0) - 6 * d);
   over.getContext("2d").clearRect(0, 0, over.width, over.height);
-  sim = { i: 0, x: 0, y: 0, down: false, up: penUpValue() };
+  sim = { i: 0, x: 0, y: 0, down: 0, up: penUpValue() };
   drawUI();
 }
 
@@ -663,7 +776,7 @@ function drawUI() {
   const c = ui.getContext("2d");
   c.clearRect(0, 0, ui.width, ui.height);
   ui.style.cursor = "default";
-  if (!canEdit()) return;
+  if (!canEdit() || brush !== "move") return;
   const U = userBox(), d = T.d, acc = getComputedStyle(document.documentElement).getPropertyValue("--accent");
   c.strokeStyle = acc; c.lineWidth = 1.2 * d; c.setLineDash([5 * d, 4 * d]);
   c.beginPath(); U.corners.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); c.stroke();
@@ -683,8 +796,32 @@ function hitTest(p) {
   const lx = sx * U.c + sy * U.s, ly = -sx * U.s + sy * U.c, slack = 6 * T.d / T.s;
   return Math.abs(lx) <= U.hw + slack && Math.abs(ly) <= U.hh + slack ? "move" : null;
 }
+// give every line under the pointer to the chosen pen
+function paintAt(p) {
+  const x = (p[0] - T.ox) / T.s, y = (p[1] - T.oy) / T.s, r = 7 * T.d / T.s;
+  let hit = false;
+  JOB.polys.forEach((q, i) => {
+    if ((q.pen || 0) === brush || !BASE[i]) return;
+    for (let j = 1; j < q.length; j++) {
+      const ax = q[j - 1][0], ay = q[j - 1][1], bx = q[j][0] - ax, by = q[j][1] - ay, l2 = bx * bx + by * by;
+      const t = l2 ? Math.max(0, Math.min(1, ((x - ax) * bx + (y - ay) * by) / l2)) : 0;
+      if (Math.hypot(x - ax - t * bx, y - ay - t * by) > r) continue;
+      for (const s of [q, BASE[i]]) { if (brush) s.pen = 1; else delete s.pen; }
+      PICK.set(pickKey(BASE[i]), brush);
+      hit = true;
+      break;
+    }
+  });
+  if (hit) drawBase();
+}
 let grab = null;
 ui.addEventListener("pointerdown", e => {
+  if (brush !== "move") {
+    if (!canEdit()) return;
+    grab = { mode: "paint" };
+    ui.setPointerCapture(e.pointerId); e.preventDefault();
+    return paintAt(pointerAt(e));
+  }
   const p = pointerAt(e), mode = hitTest(p);
   if (!mode) return;
   const U = userBox();
@@ -694,6 +831,7 @@ ui.addEventListener("pointerdown", e => {
 });
 ui.addEventListener("pointermove", e => {
   const p = pointerAt(e);
+  if (brush !== "move") { ui.style.cursor = canEdit() ? "crosshair" : "default"; if (grab) paintAt(p); return; }
   if (!grab) { const m = hitTest(p); ui.style.cursor = m === "move" ? "grab" : m === "size" ? "nwse-resize" : m === "turn" ? "crosshair" : "default"; return; }
   const g = grab, c = g.centre;
   if (g.mode === "move") {
@@ -726,9 +864,10 @@ function drawProgress(upto) {
   c.beginPath();
   for (; sim.i < upto && sim.i < JOB.cmds.length; sim.i++) {
     const l = JOB.cmds[sim.i];
-    if (l[0] === "Z") { sim.down = Number(l.slice(1)) < sim.up; continue; }
+    if (l[0] === "Z") { sim.down = penAt(Number(l.slice(1)), sim.up); continue; }
     const [dx, dy] = l.slice(1).split(",").map(Number);
-    if (sim.down) { c.moveTo(X(sim.x), Y(sim.y)); c.lineTo(X(sim.x + dx), Y(sim.y + dy)); }
+    const o = sim.down === 2 ? twinCfg().off.map(v => v / MM) : [0, 0];          // pen 2 draws beside the carriage position
+    if (sim.down) { c.moveTo(X(sim.x + o[0]), Y(sim.y + o[1])); c.lineTo(X(sim.x + dx + o[0]), Y(sim.y + dy + o[1])); }
     sim.x += dx; sim.y += dy;
   }
   c.stroke();
@@ -762,9 +901,14 @@ function show(job) {
     : L.draw / (0.85 * v.draw) + L.travel / (0.8 * v.travel) + lifts(job) * penTime();
   const outside = b.x0 < -A.w / 2 - 1 || b.x1 > A.w / 2 + 1 || b.y0 < -1 || b.y1 > A.h + 1;
   $("stats").innerHTML =
-    `<span><b>${job.polys.length}</b> strokes</span><span><b>${(L.draw / 1000).toFixed(2)} m</b> of line</span>` +
+    `<span><b>${job.polys.length}</b> strokes</span>` + (twinOn() ? `<span>pen 2 draws <b>${job.polys.filter(p => p.pen).length}</b> of them</span>` : "") +
+    `<span><b>${(L.draw / 1000).toFixed(2)} m</b> of line</span>` +
     `<span><b>${(b.w * MM).toFixed(0)} × ${(b.h * MM).toFixed(0)} mm</b></span><span>about <b>${fmtTime(secs)}</b></span>` +
     (outside ? `<span style="color:var(--bad)"><b>Part of the drawing is outside the area</b></span>` : "");
+  if (twinOn()) {                                  // two pens: try the job on the simulated machine first
+    const bad = plotsim.run(job.cmds, simMachine()).problems.filter(p => p.level === "error");
+    if (bad.length) $("stats").innerHTML += `<span style="color:var(--bad)"><b>This job would go wrong on the two-pen carriage.</b> ${bad[0].text} Press Simulate to see it.</span>`;
+  }
   JOB.secs = secs;
   enable();
 }
@@ -777,7 +921,8 @@ function setState(text, cls) { $("state").textContent = text; $("dot").className
 function showPos() { $("pos").innerHTML = `X ${(ux * MM).toFixed(1)} &nbsp; Y ${(uy * MM).toFixed(1)}`; }
 function enable() {
   const on = !!link, free = on && !busy;
-  document.querySelectorAll("[data-jog],[data-test],#penup,#pendown,#send,#home,#zero").forEach(b => b.disabled = !free);
+  document.querySelectorAll("[data-jog],[data-test],#penup,#pendown,#pen2down,#send,#home,#zero").forEach(b => b.disabled = !free);
+  $("simulate").disabled = !JOB.cmds.length;
   $("plot").disabled = !free || !JOB.cmds.length;
   $("frame").disabled = !free || !JOB.polys.length;
   $("standalone").disabled = !free || !JOB.cmds.length;
@@ -887,7 +1032,7 @@ async function send(cmd) {
   if (m) { ux += Number(m[1]); uy += Number(m[2]); }
   if (cmd[0] === "Z") {                            // pen down: drawing speed; pen up: travel speed
     const a = penAngles(), z = Number(cmd.slice(1)), v = speeds();
-    await setSpeed(Math.abs(z - a.down) < Math.abs(z - a.up) ? v.draw : v.travel);
+    await setSpeed((twinOn() ? penAt(z) : Math.abs(z - a.down) < Math.abs(z - a.up)) ? v.draw : v.travel);
   }
 }
 // Tell the plotter its top speed for the moves that follow. Firmware that does not know
@@ -964,6 +1109,7 @@ $("home").onclick = () => run("Going to zero", () => moveSteps(-ux, -uy));
 $("zero").onclick = () => { ux = uy = 0; showPos(); log("Zero set here."); };
 $("penup").onclick = () => run("Pen up", penUp);
 $("pendown").onclick = () => run("Pen down", penDown);
+$("pen2down").onclick = () => run("Pen 2 down", () => send("Z" + twinCfg().down[1]));
 
 const TESTS = {
   x: async s => { await moveMm(s, 0); await moveMm(-s, 0); },
@@ -973,6 +1119,15 @@ const TESTS = {
 };
 document.querySelectorAll("[data-test]").forEach(b => b.onclick = () => {
   const s = num("tsize", 1, 120, 20), n = num("treps", 1, 200, 1), pen = $("tpen").checked, t = b.dataset.test;
+  if (t === "twin") return run("Two-pen test", async () => {      // both pens draw a 10 mm cross at the same spot
+    const c = twinCfg(), sx = ux, sy = uy;
+    for (let k = 0; k < 2 && !stopFlag; k++) {
+      const ox = k ? -c.off[0] : 0, oy = k ? -c.off[1] : 0, down = "Z" + c.down[k];
+      await penUp(); await moveMm(ox - 5, oy); await send(down); await moveMm(10, 0);
+      await penUp(); await moveMm(-5, -5); await send(down); await moveMm(0, 10);
+      await penUp(); await moveSteps(sx - ux, sy - uy);
+    }
+  });
   run("Test", async () => {
     if (t === "pen") { for (let i = 0; i < n && !stopFlag; i++) { await penDown(); await penUp(); } return; }
     if (pen) await penDown();
@@ -996,11 +1151,23 @@ $("plot").onclick = () => run("Plotting", async () => {
   plotting = true; enable();
   const cmds = JOB.cmds, n = cmds.length, sx = ux, sy = uy, t0 = performance.now();
   drawBase();
-  let i = 0, lastPaint = 0;
+  let i = 0, lastPaint = 0, lastZ = null;
+  const upZ = "Z" + (JOB.raw && !twinOn() ? penUpValue() : penAngles().up);
   for (; i < n && !stopFlag; i++) {
-    while (pauseFlag && !stopFlag) await sleep(100);
+    if (pauseFlag && !stopFlag) {                    // lift the pen, and keep the motors holding their place:
+      const lifted = lastZ && lastZ !== upZ;         // the firmware lets go of them after 30 s without a move
+      await settle();
+      if (lifted) await send(upZ);
+      let t = performance.now();
+      while (pauseFlag && !stopFlag) {
+        await sleep(100);
+        if (performance.now() - t > 20000) { await send("l1,0"); await send("l-1,0"); await settle(); t = performance.now(); }
+      }
+      if (lifted && !stopFlag) await send(lastZ);
+    }
     if (stopFlag) break;
     await send(cmds[i]);
+    if (cmds[i][0] === "Z") lastZ = cmds[i];
     const now = performance.now();
     if (now - lastPaint > 80 || i === n - 1) {
       lastPaint = now;
@@ -1021,6 +1188,35 @@ $("plot").onclick = () => run("Plotting", async () => {
 });
 $("pause").onclick = () => { pauseFlag = !pauseFlag; $("pause").textContent = pauseFlag ? "Resume" : "Pause"; setState(pauseFlag ? "Paused" : "Plotting ...", "busy"); };
 $("stop").onclick = () => { stopFlag = true; pauseFlag = false; };
+
+// Play the job on the simulated machine (sim.js): no plotter needed
+$("simulate").onclick = () => {
+  const A = area(), t = twinOn() ? twinCfg() : null, w = A.w * MM, h = A.h * MM;
+  simview.open({
+    cmds: JOB.cmds, twin: !!t, real: t ? t.off : [0, 0], area: { x0: -w / 2, x1: w / 2, y0: 0, y1: h },
+    colors: t ? inks() : [getComputedStyle(document.documentElement).getPropertyValue("--stroke").trim(), "#888"],
+    config: simMachine,
+  });
+};
+function syncTwin() {
+  const on = twinOn(), t = twinCfg();
+  $("onepen").style.display = on ? "none" : "";
+  for (const id of ["twopen", "twinbox"]) $(id).style.display = on ? "" : "none";
+  for (const id of ["pen2down", "ttwin"]) $(id).style.display = on ? "" : "none";
+  if (!on) brush = "move";
+  $("brush").style.display = on ? "" : "none";
+  $("sw1").style.background = inks()[0]; $("sw2").style.background = inks()[1];
+  document.querySelectorAll("[data-brush]").forEach(b => b.classList.toggle("on", b.dataset.brush === String(brush)));
+  $("brushhint").textContent = brush === "move" ? "" : "click or drag over lines";
+  $("pendown").textContent = on ? "Pen 1 down" : "Pen down";
+  $("penup").textContent = on ? "Pens up" : "Pen up";
+  $("twinhint").textContent = `Both pens reach an area ${(num("areaw", 20, 400, 138) - Math.abs(t.off[0])).toFixed(0)} mm wide: ${Math.abs(t.off[0]).toFixed(0)} mm less than with one pen. ` +
+    `Start with pen 1 over the top centre of the paper. Pen 1 draws first, then pen 2. Colours are sorted to the pen whose colour is nearer.`;
+}
+for (const id of ["bothang", "down1", "down2", "offx", "offy", "ink1", "ink2", "pen2draws", "twinon"]) $(id).addEventListener("input", () => { syncTwin(); rebuild(); });
+document.querySelectorAll("[data-brush]").forEach(b => b.onclick = () => { brush = b.dataset.brush === "move" ? "move" : Number(b.dataset.brush); syncTwin(); drawUI(); });
+$("unpick").onclick = () => { PICK.clear(); rebuild(0); };
+syncTwin();
 
 // WiFi only: store the job on the plotter and let it plot without this page
 $("standalone").onclick = () => run("Uploading", async () => {
@@ -1047,6 +1243,42 @@ document.querySelectorAll("#styles button").forEach(b => b.onclick = () => {
   $("spacing").value = style === "fill" ? 0.4 : style === "squiggle" ? 2 : 1.5;
   rebuild(0);
 });
+// The picture without its empty border, so that the drawing itself fills the area ("Fit to the area").
+// The border is whatever plain colour runs round the edge of the picture; a photo has none and stays whole.
+let trimmed = { of: null, pic: null };
+function picture() {
+  if (!$("fit").checked) return imageEl;
+  if (trimmed.of === imageEl) return trimmed.pic;
+  trimmed = { of: imageEl, pic: imageEl };
+  const sw = imageEl.naturalWidth, sh = imageEl.naturalHeight, k = Math.min(1, 400 / Math.max(sw, sh));
+  const w = Math.max(2, Math.round(sw * k)), h = Math.max(2, Math.round(sh * k));
+  const cv = document.createElement("canvas");
+  cv.width = w; cv.height = h;
+  const cx = cv.getContext("2d", { willReadFrequently: true });
+  cx.fillStyle = "white"; cx.fillRect(0, 0, w, h);
+  cx.drawImage(imageEl, 0, 0, w, h);
+  const d = cx.getImageData(0, 0, w, h).data, edge = [];
+  for (let x = 0; x < w; x++) edge.push(x, (h - 1) * w + x);
+  for (let y = 0; y < h; y++) edge.push(y * w, y * w + w - 1);
+  const bg = [0, 1, 2].map(c => edge.map(i => d[i * 4 + c]).sort((a, b) => a - b)[edge.length >> 1]);
+  const marked = i => Math.abs(d[i * 4] - bg[0]) + Math.abs(d[i * 4 + 1] - bg[1]) + Math.abs(d[i * 4 + 2] - bg[2]) > 60;
+  if (edge.filter(marked).length > edge.length * 0.05) return imageEl;       // no plain border
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (marked(y * w + x)) {
+    if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+  }
+  if (x1 < 0) return imageEl;
+  const pad = 3;                                   // keep a little of the border all round
+  x0 = Math.max(0, x0 - pad) / k; y0 = Math.max(0, y0 - pad) / k;
+  x1 = Math.min(w, x1 + 1 + pad) / k; y1 = Math.min(h, y1 + 1 + pad) / k;
+  if (x1 - x0 > sw * 0.95 && y1 - y0 > sh * 0.95) return imageEl;
+  const out = document.createElement("canvas");
+  out.width = Math.round(x1 - x0); out.height = Math.round(y1 - y0);
+  const ox = out.getContext("2d");
+  ox.fillStyle = "white"; ox.fillRect(0, 0, out.width, out.height);
+  ox.drawImage(imageEl, x0, y0, x1 - x0, y1 - y0, 0, 0, out.width, out.height);
+  return trimmed.pic = out;
+}
 function loadImage(src, name) {
   const img = new Image();
   img.onload = () => { imageEl = img; resetUser(); $("thumb").src = img.src; $("thumb").style.display = "block"; $("droptext").innerHTML = (name || "picture") + "<br><small>click, drop or paste to change</small>"; rebuild(0); };
@@ -1141,11 +1373,11 @@ $("showtravel").onchange = drawBase;
 $("step").onchange = remember;
 for (const id of ["drawspeed", "travelspeed"]) $(id).onchange = () => { remember(); if (JOB.polys.length) show(JOB); };
 function syncPreset() { const v = $("areaw").value + "," + $("areah").value; $("preset").value = [...$("preset").options].some(o => o.value === v) ? v : ""; }
-$("preset").onchange = () => { if ($("preset").value) { [$("areaw").value, $("areah").value] = $("preset").value.split(","); rebuild(0); } };
-$("areaw").addEventListener("input", syncPreset); $("areah").addEventListener("input", syncPreset);
+$("preset").onchange = () => { if ($("preset").value) { [$("areaw").value, $("areah").value] = $("preset").value.split(","); syncTwin(); rebuild(0); } };
+$("areaw").addEventListener("input", () => { syncPreset(); syncTwin(); }); $("areah").addEventListener("input", syncPreset);
 syncPreset();
 for (const id of SAVED_CHECKS) $(id).onchange = remember;
-new ResizeObserver(() => { drawBase(); if (plotting) { const i = sim.i; sim.i = 0; sim.x = sim.y = 0; sim.down = false; drawProgress(i); } }).observe($("view"));
+new ResizeObserver(() => { drawBase(); if (plotting) { const i = sim.i; sim.i = 0; sim.x = sim.y = 0; sim.down = 0; drawProgress(i); } }).observe($("view"));
 
 enable(); showPos(); drawBase();
 </script>

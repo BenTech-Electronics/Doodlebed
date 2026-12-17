@@ -47,6 +47,8 @@ Press **Trace frame** to watch the pen travel round the outline of the drawing w
 | Squiggle | Photos, as wavy lines |
 | Fill | Solid black shapes |
 
+With "Fit to the area" ticked, a plain border round the picture is left out, so the drawing itself fills the paper. Small pictures of logos are enlarged before they are traced, but lettering that is only a few pixels high in the picture cannot come out sharp: for a logo, an SVG file gives the best result.
+
 "Line spacing" sets how dense the shading is. "Levels" sets how many shades of grey a photo is split into; in Sketch each level adds another direction of hatching.
 
 **SVG.** Open or paste a vector file. Shapes are drawn as outlines.
@@ -75,6 +77,46 @@ Press **Plot**. The bar shows progress and the time left. **Pause** lifts the pe
 
 Keep the browser tab open while plotting over USB or Bluetooth: the app sends the drawing one move at a time.
 
+While a plot is paused, the app also keeps the motors switched on. Left alone, the firmware lets go of them after 30 seconds, and a nudge would then shift the rest of the drawing.
+
+## Simulate
+
+**Simulate** plays the job on a model of the machine instead of the real one. You do not need to be connected, and nothing is sent to the plotter.
+
+It runs the very commands the plotter would get, and shows:
+
+- the paper from above, with the ink appearing and the carriage moving
+- with the two-pen carriage, the servo arm and both pens from the front, to scale
+- a list of what it found: a move outside the travel, a pen dragging across the paper, a pen pushed into its spring cap, the arm hitting the carriage
+
+The model follows the firmware's rules and, for the two-pen carriage, the heights measured on the CAD model. It cannot know about play in the printed parts, a servo that does not turn exactly as told, or a pen that sits askew, so the first real plot is still a test.
+
+## Two pens
+
+With the [two-pen carriage](../hardware/README.md#two-pen-carriage) the app draws in two colours without anyone changing the pen. Tick **Two-pen carriage** in Machine settings. A **Two pens** group then appears under Layout.
+
+- **Pen 1 colour** and **Pen 2 colour**: set them to the colours of the pens you have put in. Pen 1 is the left one.
+- **Pen 2 draws**:
+  - *The parts in its colour*: in a picture or an SVG, every colour goes to the pen whose colour is nearer. A black and red drawing is split into its black lines and its red lines.
+  - *Every second stroke*, *Everything* or *Nothing*: for text, patterns and anything else without colours.
+
+The preview shows each pen's lines in its colour. Pen 1 draws all of its lines first, then pen 2.
+
+**Choosing by hand.** A small bar sits in the top left corner of the preview: **Move**, **Pen 1**, **Pen 2**, **Reset**. Press Pen 1 or Pen 2, then click a line to give it to that pen, or drag across several lines to take them all. Press Move again to move, resize or turn the drawing. Reset forgets what you picked. Your picks are kept while you change colours or angles, and are dropped when you load another drawing or change its layout.
+
+What changes with two pens:
+
+- **The drawing area is narrower.** The pens are 33.8 mm apart, and only the part both can reach is used. On the standard size that is 104 mm instead of 138 mm.
+- **Start with pen 1** over the top centre of the paper, not with the middle of the carriage.
+- **PCB resist and command files** use pen 1 only. A command file made for the one-pen carriage has the wrong servo angles for this one; the app says so next to the preview.
+
+Set it up once, in Machine settings:
+
+1. **Angles.** The board sends the servo to 150 when it starts. Fit the arm level at that angle and leave **Both pens up** at 150. **Pen 1 down** and **Pen 2 down** are 170 and 130: 20 degrees to either side. If the wrong pen goes down, swap the two numbers. Stay between 18 and 22 degrees of tilt: with less the pen does not reach the paper firmly, with more the arm touches the carriage. Clamp each pen with **Both pens up** pressed, its tip about 1.5 mm above the paper.
+2. **Distance between the pens.** Put paper in and press the **Two pens** test pattern. Both pens draw a 10 mm cross at the same spot. If the cross of pen 2 lies to the right of the other, add that distance to **Pen 2 is right of pen 1 by**; if it lies lower, add it to **and below it by**. Repeat until the crosses sit on each other. Do this again whenever you change a pen.
+
+Try a setting in **Simulate** before you try it on the machine: it shows at once if an angle would jam the arm.
+
 ## Machine settings
 
 Open **Machine settings** at the bottom of the left panel once, when you set the machine up. The settings are remembered in the browser.
@@ -89,7 +131,7 @@ Open **Machine settings** at the bottom of the left panel once, when you set the
 The right-hand panel moves the machine directly:
 
 - **Move by hand**: jog in steps of 1 to 50 mm.
-- **Pen up** and **Pen down**.
+- **Pen up** and **Pen down**. With the two-pen carriage: **Pens up**, **Pen 1 down** and **Pen 2 down**.
 - **Test patterns**: run an axis back and forth, or draw a square or a diagonal, at a size you choose. Tick "Draw with the pen" to put it on paper.
 - **Console**: type a command such as `l100,0` or `Z90` and see what the plotter answers.
 

@@ -153,6 +153,49 @@ Files are in [`stl/pen-spring-cap/`](stl/pen-spring-cap/).
 
 The cap has been checked for fit in CAD. It has not been printed or tested yet, and the forces are calculated, not measured.
 
+## Two-pen carriage
+
+![Two-pen carriage](../docs/images/twin-pen.png)
+
+An optional carriage with two pens side by side, changed by the same pen servo, for drawings in two colours. The one-pen carriage stays the standard part. The servo sits between two pen holders and carries a straight double arm. Each holder rests on one end of the arm.
+
+![The three positions](../docs/images/twin-pen-positions.png)
+
+| Arm | Pen 1 | Pen 2 |
+|---|---|---|
+| Level | 1.5 mm above the paper | 1.5 mm above the paper |
+| Tilted 20 degrees one way | On the paper | 5.8 mm up |
+| Tilted 20 degrees the other way | 5.8 mm up | On the paper |
+
+The app can split a drawing into two colours and change pens by itself: see [Two pens](../docs/using-the-app.md#two-pens). The firmware needs no change. All of this has been checked in CAD and on the simulated machine in the app. The carriage has been printed and has drawn on the machine. The holders have changed since that print: the first version had a block under the ledge, which kept the pen off the paper and had to be cut away, so it is gone. The holders in their present form, and the tighter ones, have not been printed yet.
+
+Files are in [`stl/twin-pen/`](stl/twin-pen/):
+
+| File | Replaces | Count |
+|---|---|---|
+| `6_z_carriage_twin.stl` | Pen carriage (6) | 1 |
+| `7_pen_holder_twin_L.stl` and `_R.stl` | Pen holder (7) | 1 each |
+| `7_pen_holder_knob_twin_L.stl` and `_R.stl` | The same two holders with the [hand knob](#pen-holder-with-a-knob) | 1 each, instead of the plain ones |
+| `..._snug15_L.stl`, `..._snug15_R.stl`, `..._snug10_L.stl`, `..._snug10_R.stl` | Any of the holders above, with less play | 1 each, instead of the normal ones |
+
+- You also need the straight two-sided arm from the servo bag, and two small screws for the servo: the self-tapping screws from the servo bag, or M2 x 8.
+- The carriage is 61.8 mm wide instead of 46 mm and bolts to the same two holes in the X rack. The servo, X rack, spring cap and knob are unchanged.
+- The pens are 33.8 mm apart, so the area both pens can reach is 33.8 mm narrower than the drawing area of your size.
+- The left holder is the standard pen holder and the right one its mirror image. With the arm level it lies just under the ledge of both holders, so clamp each pen with its tip about 1.5 mm above the paper in that position.
+- A normal holder has 0.2 mm of room on each side in the carriage, as in the one-pen design. If the pen wobbles in the drawing, print the `snug10` holders (0.1 mm on each side, 18.8 x 23.8 mm outside instead of 18.6 x 23.6). If those do not drop freely under their own weight, use `snug15` (0.15 mm on each side). Only the outside is larger: the pen, the spring cap and the servo angles stay the same.
+- Print everything standing, as it lies in the files. It is designed to need no supports, but has not been sliced yet.
+- A spring cap fits on each holder. Mirror the cap in the slicer for the right-hand one.
+
+To put it together:
+
+1. **Carriage to the rack.** The left screw goes in as before. The right screw lies under the servo arm, so its head sits in a recess: pass an M3 x 12 socket-head screw and the hex key through the round hole in the front of the right-hand cup. Only 1.5 mm of plastic is left under that head, so tighten it gently.
+2. **Arm.** Hold the double arm upright and push it up from below, behind where the servo will sit, until its hub is level with the slots. Turn it level, so one end lies in each slot.
+3. **Servo.** Plug the servo into the board and switch the board on: the servo turns to its start angle and stays there. Now push it in from the front, with the arm held level, so its shaft enters the hub of the arm. If the arm cannot sit exactly level on the teeth of the shaft, take the nearest tooth and correct the rest with the "Both pens up" angle in the app. The back plate keeps the arm on the shaft. Fasten the servo with the two small screws through its lugs.
+4. **Holders.** Drop the left holder into the left cup and the right holder into the right cup. Each fits only its own cup.
+5. **Pens.** With the arm level, put a 1.5 mm spacer on the paper under each pen in turn, rest the tip on it, and clamp the pen.
+
+Checked in CAD: nothing overlaps in any of the three positions, with plain or knob holders and with spring caps on both; the arm can be pushed in and turned level; the servo can be pushed in from the front. Measured on the model: a pen reaches the paper from 12 degrees of tilt and the arm touches the carriage at 25 degrees. The app uses 20 degrees, which leaves the arm 1.1 mm clear under the pen that draws and lifts the other pen 5.8 mm, 1.9 mm short of its spring cap. That is a narrow window, so the servo must be fitted with care. Known: the round access hole in the front breaks through into the servo pocket along one side; the printed part works with it. Not checked: how stiff the thin wall under the recessed screw is, and whether a standard double arm matches the modelled one (31 mm tip to tip).
+
 ## Regenerating the parts
 
 The scripts need Python with [CadQuery](https://cadquery.readthedocs.io/):
@@ -172,5 +215,6 @@ Then, in `cad/`:
 | `python build_split_bed.py` (or `build_split_bed.py medium`) | `stl/wide-bed-4-piece/`, `step/doodlebed-wide-bed-4-piece.step` |
 | `python build_spring_cap.py` | `stl/pen-spring-cap/`, `step/pen-spring-cap.step` |
 | `python build_pen_holder.py` | `stl/pen-holder-knob/`, `step/pen-holder-knob.step` |
+| `python build_twin_pen.py` | `stl/twin-pen/`, `step/twin-pen.step`, and `app/twin-data.js` for the simulator |
 
 Each script starts from `cad/base.step`, which holds the frame, racks, pen carriage and bed, and reshapes or replaces the parts it needs. Motor size, tooth counts, clearances, extra width and spring thickness are named values at the top of each script. `magnets.py` adds the magnet pockets to every bed.

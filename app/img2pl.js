@@ -23,11 +23,12 @@
     opts = opts || {};
     const maxDim = opts.maxDim || 480;
     const sw = src.naturalWidth || src.width, sh = src.naturalHeight || src.height;
-    const k = Math.min(1, maxDim / Math.max(sw, sh));
+    const k = Math.min(opts.upscale ? 4 : 1, maxDim / Math.max(sw, sh));     // upscale: enlarge a small picture, smoothly
     const w = Math.max(2, Math.round(sw * k)), h = Math.max(2, Math.round(sh * k));
     const cv = document.createElement("canvas");
     cv.width = w; cv.height = h;
     const cx = cv.getContext("2d", { willReadFrequently: true });
+    cx.imageSmoothingQuality = "high";
     cx.fillStyle = "white";                       // transparent pixels become paper
     cx.fillRect(0, 0, w, h);
     cx.drawImage(src, 0, 0, w, h);
@@ -228,14 +229,14 @@
   }
 
   function outline(S, spacing, levels) {
-    const cell = Math.max(2, Math.min(6, spacing / 3));
+    const cell = 2;                                  // 0.18 mm: finer than any pen
     let polys = [];
     for (let i = 1; i <= levels; i++) polys = polys.concat(contours(S, cell, i / (levels + 1)));
     return polys;
   }
 
   function fill(S, spacing) {
-    return contours(S, Math.max(2, Math.min(4, spacing / 2)), 0.5).concat(hatchPass(S, spacing, 45, 0.5));
+    return contours(S, 2, 0.5).concat(hatchPass(S, spacing, 45, 0.5));
   }
 
   // --------------------------------------------------------------------- line
@@ -576,7 +577,25 @@
         front = rest;
       }
     }
+    const blended = [];
+    for (let i = 0; i < n; i++) if (lab[i] === U) blended.push(i);
     fillUnknown();
+    // a blended pixel belongs to whichever of the colours close by it is nearest to, so that an
+    // edge lies where the two colours are mixed half and half, not on the nearest whole pixel
+    const reach = Math.max(1, Math.min(4, Math.round(Math.max(w, h) / 350))), first = lab.slice();
+    for (const i of blended) {
+      const x = i % w, y = (i - x) / w;
+      let seen = 0, best = lab[i], bd = Infinity;
+      for (let v = Math.max(0, y - reach); v <= Math.min(h - 1, y + reach); v++)
+        for (let u = Math.max(0, x - reach); u <= Math.min(w - 1, x + reach); u++) {
+          const k = first[v * w + u];
+          if (seen & (1 << k)) continue;
+          seen |= 1 << k;
+          const d = Math.hypot(rgb[i * 3] - pal[k][0], rgb[i * 3 + 1] - pal[k][1], rgb[i * 3 + 2] - pal[k][2]);
+          if (d < bd) { bd = d; best = k; }
+        }
+      lab[i] = best;
+    }
 
     // 3. connected areas of one colour, with their size
     function components() {
@@ -636,7 +655,7 @@
     if (any) for (let i = 0; i < n; i++) if (stroke[i]) lab[i] = U;   // strokes leave no borders behind
     const fillLab = fillColours ? lab.slice() : null;         // (hatching keeps clear of the strokes)
     if (any) {
-      polys = skeleton(stroke, w, h, S);
+      polys = skeleton(stroke, w, h, S, Math.max(5, Math.round(0.4 / (s * 0.09204))));   // keep any arm over 0.4 mm: the bars of small letters
       fillUnknown();
     }
     // optional: shade every colour except the background, darker colours more densely,

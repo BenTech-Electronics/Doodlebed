@@ -9,6 +9,8 @@ A small pen plotter you print yourself. It draws pictures, logos, text, SVG file
 - **Three sizes**: standard, with a 138 x 74 mm drawing area; medium, with 204 x 130 mm; and wide, with 218 x 154 mm (A5 paper sideways). Medium and wide take paper as wide as A4, and their parts fit a 256 mm print bed.
 - **Magnets hold the paper**: the bed has hidden pockets for 6 mm magnets under a smooth top. A second magnet on each corner of the paper keeps it flat.
 - **Simple electronics to start**: an Arduino Uno with a CNC Shield V3 and three stepper drivers. No soldering.
+- **Two pens, if you want them**: an optional carriage holds two pens and changes between them with the same servo, for drawings in two colours. The one-pen carriage stays the standard.
+- **Try it before you plot**: the app plays every job on a model of the machine first and lists what would go wrong.
 - **A browser app, nothing to install**: drop a picture in, choose a drawing style, check the preview, press Plot.
 - **Room to grow**: ESP32 firmware for WiFi and Bluetooth, and three controller boards, two of which the plotter can draw for you to etch at home.
 
@@ -83,6 +85,34 @@ Designed and checked in CAD, not printed yet.
 
 Details: [hardware/README.md](hardware/README.md#pen-holder-with-a-knob).
 
+### Two pens (optional)
+
+![Two-pen carriage](docs/images/twin-pen.png)
+
+A wider pen carriage that holds two pens side by side, for drawings in two colours. It is an option: the machine is built with the one-pen carriage, and you can swap this one in later. Nothing else on the machine changes, and the firmware stays the same.
+
+- One servo does everything. It sits between the two pen holders and carries a straight double arm. Arm level: both pens are up. Tilted one way: pen 1 draws. Tilted the other way: pen 2 draws.
+- Three printed parts replace two: one carriage and a left and a right pen holder. It bolts to the same two holes in the X rack.
+- The app splits a picture or SVG by colour, or you click lines in the preview to give them to a pen. The plotter then changes pens by itself.
+- The pens are 33.8 mm apart, so the area both pens can reach is that much narrower.
+- Tighter pen holders are included, for a printer whose parts come out loose.
+
+![The three positions](docs/images/twin-pen-positions.png)
+
+![Two pens in the app](docs/images/app-two-pens.png)
+
+The carriage has been printed and has drawn on the machine. The holders have changed since that print and have not been printed in their present form.
+
+Details: [hardware/README.md](hardware/README.md#two-pen-carriage) and [Two pens in the app](docs/using-the-app.md#two-pens).
+
+### Simulator
+
+![The simulator](docs/images/app-simulator.png)
+
+**Simulate** plays a job on a model of the machine instead of the real one. You do not need to be connected. It shows the pen moving and the ink it leaves, and lists what would go wrong: a move outside the travel, a pen that does not reach the paper, a servo angle that would jam the arm. With the two-pen carriage it also shows the servo arm and both pens from the front, to scale.
+
+Details: [docs/using-the-app.md](docs/using-the-app.md#simulate).
+
 ### Gentle pen landing
 
 The firmware glides the pen down instead of letting it drop, so the tip should not bounce or leave a dot at the start of each line. Lifting is quick, and both take only as long as the swing needs: with the default 20 degree lift, about a quarter of a second for a lift and a drop together. The speeds are settings in the sketch. See [docs/firmware.md](docs/firmware.md).
@@ -109,6 +139,10 @@ This is a young project. Some parts are in daily use and some are designs that s
 | NEMA 14 parts | Designed and checked in CAD, not built |
 | Pen spring cap | Designed and checked in CAD, not printed |
 | Pen holder with a knob | Designed and checked in CAD, not printed |
+| Two-pen carriage (optional) | Carriage printed and drawing. The pen holders have changed since and are not printed in their present form |
+| Tighter pen holders for the two-pen carriage | Designed and checked in CAD, not printed |
+| Two colours in the app | Works on the simulated machine in the app. A full two-colour plot on the machine is not confirmed yet |
+| Simulator in the app | Works. It follows the firmware's rules and the CAD measurements, not the play in real parts |
 | ESP32 firmware (WiFi, Bluetooth, stored jobs) | Written, not yet compiled or run |
 | ESP32 controller boards (three designs) | Pass the design-rule check, not yet built |
 | App over Bluetooth and WiFi | Needs the ESP32 firmware, so untested |
@@ -136,7 +170,7 @@ Open `http://localhost:8000` in Chrome or Edge, press **Connect**, pick the plot
 
 ## What the app does
 
-- **Picture**: turns a photo or drawing into pen strokes in seven styles: Line, Sketch, Logo, Outline, Hatch, Squiggle and Fill.
+- **Picture**: turns a photo or drawing into pen strokes in seven styles: Line, Sketch, Logo, Outline, Hatch, Squiggle and Fill. A plain border round the picture is left out, and small logos are enlarged before they are traced.
 - **SVG**, **Text** and **File**: plot vector files, single-stroke text, or ready-made command files.
 - **Make**: built-in generators for a spirograph, a harmonograph, a maze, a tile pattern and a QR code.
 - **PCB**: draws etch resist on copper with a marker, for the Doodlebed controller boards or your own board from a picture. Not yet tried on copper.
@@ -144,6 +178,8 @@ Open `http://localhost:8000` in Chrome or Edge, press **Connect**, pick the plot
 - **Paper sizes**: A7 to A4, postcard and photo sizes, upright or sideways. With "Paper held by magnets" ticked, the drawing stays clear of the magnets.
 - **Machine controls**: move by hand, pen up and down, test patterns, a command console.
 - **Plotting**: progress bar with time left, pause, stop, and a frame trace to check the position first.
+- **Simulate**: plays the job on a model of the machine first, and lists what would go wrong.
+- **Two pens** (optional): with the two-pen carriage, splits a picture or SVG by colour, or you click lines in the preview to give them to a pen. The plotter changes pens by itself. Off by default: tick **Two-pen carriage** in Machine settings.
 
 ## What is in this repository
 
@@ -162,6 +198,7 @@ Open `http://localhost:8000` in Chrome or Edge, press **Connect**, pick the plot
 - [Paper magnets](hardware/README.md#paper-magnets), to hold the paper flat
 - [Bed in four pieces](hardware/README.md#bed-in-four-pieces), for smaller printers
 - [Pen spring cap](hardware/README.md#pen-spring-cap), for more pen pressure
+- [Two-pen carriage](hardware/README.md#two-pen-carriage), for two colours
 
 ## Licence
 
